@@ -5,8 +5,9 @@
     "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json"
   ],
   "id": "open-buildings-temporal-2020-face-5",
+  "updated": "2026-12-25T01:50:11Z",
   "title": "2020, S2 face 5",
-  "description": "The 2020 partitions in S2 face 5, the cube face centred on the South Pole: the southern tips of South America and Africa: 3 S2 level-2 cells, 12,147 GeoTIFFs, spanning 77.5° W to 39.7° E, 56.8° S to 41.7° S. Each item is one cell's partition of the tile index. The grouping follows the S2 cells that name Google's manifests.",
+  "description": "The 2020 partitions in S2 face 5, the cube face centred on the South Pole: southern South America and islands of the southern Indian Ocean: 3 S2 level-2 cells, 12,147 GeoTIFFs, spanning 77.5° W to 39.7° E, 56.8° S to 41.7° S. Each item is one cell's partition of the tile index. The grouping follows the S2 cells that name Google's manifests.",
   "links": [
     {
       "rel": "root",
@@ -16,6 +17,11 @@
     {
       "rel": "parent",
       "href": "../collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "self",
+      "href": "https://data.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2020/face-5/catalog.json",
       "type": "application/json"
     },
     {
@@ -29,6 +35,30 @@
       "href": "./AGENTS.md",
       "type": "text/markdown",
       "title": "Face agent guide"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2020/face-5/catalog.json",
+      "type": "text/html",
+      "title": "2020, S2 face 5 in the Portolan data browser"
+    },
+    {
+      "rel": "vcs",
+      "href": "https://github.com/portolan-mirrors/open-buildings-temporal",
+      "type": "text/html",
+      "title": "Source repository"
+    },
+    {
+      "rel": "issues",
+      "href": "https://github.com/portolan-mirrors/open-buildings-temporal/issues",
+      "type": "text/html",
+      "title": "Report a problem"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/open-buildings-temporal",
+      "type": "text/html",
+      "title": "Hosting page on Source Cooperative"
     },
     {
       "rel": "item",

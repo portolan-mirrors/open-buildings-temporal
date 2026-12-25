@@ -1,5 +1,7 @@
 # 2020, S2 face 0
 
+[Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2020/face-0/catalog.json) · [Source repository](https://github.com/portolan-mirrors/open-buildings-temporal) · [Report a problem](https://github.com/portolan-mirrors/open-buildings-temporal/issues) · [Hosting repository](https://source.coop/portolan-mirrors/open-buildings-temporal)
+
 The 2020 index partitions in S2 face 0, the cube face centred on 0° E at the equator: Africa, and eastern Brazil. Each item is the partition
 of one S2 level-2 cell. The collection's [README](../README.md) covers the data and its licence.
 

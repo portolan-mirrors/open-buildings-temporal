@@ -5,6 +5,7 @@
     "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json"
   ],
   "id": "open-buildings-temporal-2016-face-4",
+  "updated": "2026-12-25T01:50:11Z",
   "title": "2016, S2 face 4",
   "description": "The 2016 partitions in S2 face 4, the cube face centred on 90° W at the equator: Latin America and the Caribbean: 13 S2 level-2 cells, 191,485 GeoTIFFs, spanning 118.8° W to 44.8° W, 44.2° S to 33.6° N. Each item is one cell's partition of the tile index. The grouping follows the S2 cells that name Google's manifests.",
   "links": [
@@ -19,6 +20,11 @@
       "type": "application/json"
     },
     {
+      "rel": "self",
+      "href": "https://data.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2016/face-4/catalog.json",
+      "type": "application/json"
+    },
+    {
       "rel": "describedby",
       "href": "./README.md",
       "type": "text/markdown",
@@ -29,6 +35,30 @@
       "href": "./AGENTS.md",
       "type": "text/markdown",
       "title": "Face agent guide"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2016/face-4/catalog.json",
+      "type": "text/html",
+      "title": "2016, S2 face 4 in the Portolan data browser"
+    },
+    {
+      "rel": "vcs",
+      "href": "https://github.com/portolan-mirrors/open-buildings-temporal",
+      "type": "text/html",
+      "title": "Source repository"
+    },
+    {
+      "rel": "issues",
+      "href": "https://github.com/portolan-mirrors/open-buildings-temporal/issues",
+      "type": "text/html",
+      "title": "Report a problem"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/open-buildings-temporal",
+      "type": "text/html",
+      "title": "Hosting page on Source Cooperative"
     },
     {
       "rel": "item",

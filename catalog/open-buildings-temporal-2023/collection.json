@@ -12,7 +12,7 @@
   ],
   "id": "open-buildings-temporal-2023",
   "title": "Google Open Buildings 2.5D Temporal, 2023",
-  "description": "Annual rasters of building presence, building height and fractional building counts for 2023, from [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/): 627,480 GeoTIFFs of 12.5 by 12.5 km at 0.5 m pixels (about 4 m effective resolution), 21.1 TB, in 78 UTM zones across Africa, South and South-East Asia, Latin America and the Caribbean. Google inferred them from Sentinel-2 imagery centred on 30 June 2023. The GeoTIFFs stay in Google's public Cloud Storage bucket. This collection adds a STAC-GeoParquet tile index in 46 partitions, one per S2 level-2 cell, and two overview COGs at about 1.2 km. Query the whole year at `s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2023/index/s2_cell=*/items.parquet`. Read [AGENTS.md](AGENTS.md) before you read pixels: the bands need masking.",
+  "description": "Annual rasters of building presence, building height and fractional building counts for 2023, from [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/): 627,480 GeoTIFFs of 12.5 by 12.5 km at 0.5 m pixels (about 4 m effective resolution), 21.1 TB, in 78 UTM zones across Africa, South and South-East Asia, Latin America and the Caribbean. Google inferred them from Sentinel-2 imagery centred on 30 June 2023. The GeoTIFFs stay in Google's public Cloud Storage bucket. This collection adds a STAC-GeoParquet tile index in 46 partitions, one per S2 level-2 cell, and three overview COGs at about 1.2 km. Query the whole year at `s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2023/index/s2_cell=*/items.parquet`. Read [AGENTS.md](AGENTS.md) before you read pixels: the bands need masking.",
   "keywords": [
     "buildings",
     "building height",
@@ -70,7 +70,7 @@
     }
   ],
   "attribution": "Google Open Buildings 2.5D Temporal Dataset, Google Research, CC BY 4.0. Leverages Copernicus Sentinel-2 data (2016-2023) processed by the European Space Agency.",
-  "updated": "2026-12-25T01:50:11Z",
+  "updated": "2026-12-25T02:41:21Z",
   "extent": {
     "spatial": {
       "bbox": [
@@ -328,6 +328,78 @@
       ],
       "title": "Partition items (STAC-GeoParquet)",
       "description": "The partition items of this collection, one row per S2 cell, with the partition's row count and outline. The tile rows are in `index/`.",
+      "table:columns": [
+        {
+          "name": "id",
+          "type": "string",
+          "description": "Item id, `s2-<token>`."
+        },
+        {
+          "name": "collection",
+          "type": "string",
+          "description": "The collection id, `open-buildings-temporal-<year>`."
+        },
+        {
+          "name": "geometry",
+          "type": "geometry",
+          "description": "A simplified outline that covers every GeoTIFF of the partition (OGC:CRS84)."
+        },
+        {
+          "name": "bbox",
+          "type": "struct",
+          "description": "Bounds of the outline."
+        },
+        {
+          "name": "datetime",
+          "type": "timestamp",
+          "description": "The raster date, 30 June of the year."
+        },
+        {
+          "name": "start_datetime",
+          "type": "timestamp",
+          "description": "Oldest Sentinel-2 imagery date among the partition's GeoTIFFs."
+        },
+        {
+          "name": "end_datetime",
+          "type": "timestamp",
+          "description": "Newest Sentinel-2 imagery date among the partition's GeoTIFFs."
+        },
+        {
+          "name": "updated",
+          "type": "timestamp",
+          "description": "When this mirror last rebuilt the partition."
+        },
+        {
+          "name": "table:row_count",
+          "type": "int64",
+          "description": "GeoTIFFs in the partition: rows in its index file."
+        },
+        {
+          "name": "obt:s2_cell",
+          "type": "string",
+          "description": "Token of the S2 level-2 cell, the partition key."
+        },
+        {
+          "name": "obt:proj_codes",
+          "type": "list<string>",
+          "description": "UTM zones (`EPSG:326xx`, `EPSG:327xx`) of the partition's GeoTIFFs."
+        },
+        {
+          "name": "obt:upstream_bytes",
+          "type": "int64",
+          "description": "Total size in bytes of the partition's GeoTIFFs in Google's bucket."
+        },
+        {
+          "name": "assets",
+          "type": "struct",
+          "description": "`data`: the partition's index file (absolute URL), its size and checksum; `manifest-<epsg>`: Google's manifests for the cell."
+        },
+        {
+          "name": "links",
+          "type": "list",
+          "description": "One link, rel `collection`, to the collection's absolute URL."
+        }
+      ],
       "file:size": 381602,
       "file:checksum": "122038ab2d6fd6f2ec82f4a41fa426c99acb058cc0f7d3445cef699751b695884063"
     },
@@ -393,8 +465,8 @@
       ],
       "title": "Buildings per km²",
       "description": "The overview COG over a light grey basemap.",
-      "file:size": 1319,
-      "file:checksum": "122053503d15939520bf7fc67c9d9314341772aa70f43af2fe4bcdc04722b68f05d9"
+      "file:size": 1570,
+      "file:checksum": "1220cb3867dd46fa2d20374186f2e03afdaf130f65186037bfb7883be0e3a65c15ec"
     },
     "style-change": {
       "href": "./styles/change.json",
@@ -404,8 +476,36 @@
       ],
       "title": "Change in buildings per km² against 2016",
       "description": "The change COG over a light grey basemap: blue for fewer, red for more.",
-      "file:size": 1387,
-      "file:checksum": "12205bf178cbc888bea3cc7370955ef717d806fdef6f1448d126528ed9236ca6d2f0"
+      "file:size": 1680,
+      "file:checksum": "1220b9c612cde2485146d89d7325e5a5777b4cb6c98d242314f8cfec87caf8701f26"
+    },
+    "volume": {
+      "href": "./volume.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "visual"
+      ],
+      "title": "Built volume per m² of ground, 2023: COG at about 1.2 km, built by this mirror",
+      "description": "The building_height mean over each GeoTIFF's 13 by 13 px internal overview, on the overview's grid. Google's overview averages every 0.5 m pixel, and height is 0 off buildings in the tiles this mirror sampled, so the value is built volume in m³ per m² of ground (equivalently, mean height over all ground). Drawn as 8-bit RGBA on the purple ramp in the README; alpha is 0 below 0.01 or where there is no data. A picture: read the GeoTIFFs for numbers. Built by `tools/make_overview.py`.",
+      "start_datetime": "2023-01-01T08:00:00Z",
+      "end_datetime": "2023-12-27T08:00:00Z",
+      "proj:code": "EPSG:3857",
+      "proj:shape": [10240, 24064],
+      "proj:transform": [1222.99245256282, 0.0, -13462700.917811524, 0.0, -1222.99245256282, 4696291.017841229],
+      "data_type": "uint8",
+      "file:size": 8118111,
+      "file:checksum": "122083fd96d139135670affcbdeda9432753f3619a4fb9067bffe7bcfbd5739797a2"
+    },
+    "style-volume": {
+      "href": "./styles/volume.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style"
+      ],
+      "title": "Built volume per m² of ground",
+      "description": "The volume COG over a light grey basemap: darker purple for more volume.",
+      "file:size": 1732,
+      "file:checksum": "122005bda7900783b1bbaebd0263e13c453781e3069a1ef858f8e2ba4168f1bd238a"
     },
     "thumbnail": {
       "href": "./thumbnail.png",

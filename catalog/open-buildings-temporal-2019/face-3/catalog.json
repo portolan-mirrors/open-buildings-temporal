@@ -5,6 +5,7 @@
     "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json"
   ],
   "id": "open-buildings-temporal-2019-face-3",
+  "updated": "2026-12-25T01:50:11Z",
   "title": "2019, S2 face 3",
   "description": "The 2019 partitions in S2 face 3, the cube face centred on 180° at the equator: the western Pacific: 2 S2 level-2 cells, 5,015 GeoTIFFs, spanning 134.9° E to 141.5° E, 9.5° S to 1.1° N. Each item is one cell's partition of the tile index. The grouping follows the S2 cells that name Google's manifests.",
   "links": [
@@ -19,6 +20,11 @@
       "type": "application/json"
     },
     {
+      "rel": "self",
+      "href": "https://data.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2019/face-3/catalog.json",
+      "type": "application/json"
+    },
+    {
       "rel": "describedby",
       "href": "./README.md",
       "type": "text/markdown",
@@ -29,6 +35,30 @@
       "href": "./AGENTS.md",
       "type": "text/markdown",
       "title": "Face agent guide"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2019/face-3/catalog.json",
+      "type": "text/html",
+      "title": "2019, S2 face 3 in the Portolan data browser"
+    },
+    {
+      "rel": "vcs",
+      "href": "https://github.com/portolan-mirrors/open-buildings-temporal",
+      "type": "text/html",
+      "title": "Source repository"
+    },
+    {
+      "rel": "issues",
+      "href": "https://github.com/portolan-mirrors/open-buildings-temporal/issues",
+      "type": "text/html",
+      "title": "Report a problem"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/open-buildings-temporal",
+      "type": "text/html",
+      "title": "Hosting page on Source Cooperative"
     },
     {
       "rel": "item",

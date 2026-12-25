@@ -1,6 +1,8 @@
 # 2016, S2 face 5
 
-The 2016 index partitions in S2 face 5, the cube face centred on the South Pole: the southern tips of South America and Africa. Each item is the partition
+[Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2016/face-5/catalog.json) · [Source repository](https://github.com/portolan-mirrors/open-buildings-temporal) · [Report a problem](https://github.com/portolan-mirrors/open-buildings-temporal/issues) · [Hosting repository](https://source.coop/portolan-mirrors/open-buildings-temporal)
+
+The 2016 index partitions in S2 face 5, the cube face centred on the South Pole: southern South America and islands of the southern Indian Ocean. Each item is the partition
 of one S2 level-2 cell. The collection's [README](../README.md) covers the data and its licence.
 
 | Cell | GeoTIFFs | Extent | CRS of the GeoTIFFs |

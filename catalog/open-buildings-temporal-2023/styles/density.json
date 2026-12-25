@@ -2,6 +2,7 @@
   "version": 8,
   "name": "Open Buildings Temporal 2023: buildings per km²",
   "metadata": {
+    "description": "The building_fractional_count band summed per km², from the overview COG, on a sequential ramp from 1 to more than 3,000. Transparent where there is no data or the sum is below 1. Needs maplibre-cog-protocol for cog:// sources.",
     "portolan:description": "The building_fractional_count band summed per km², from the overview COG, on a sequential ramp from 1 to more than 3,000. Transparent where there is no data or the sum is below 1. Needs maplibre-cog-protocol for cog:// sources."
   },
   "sources": {

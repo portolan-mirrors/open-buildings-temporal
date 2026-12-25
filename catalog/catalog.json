@@ -40,7 +40,7 @@
       ]
     }
   ],
-  "updated": "2026-12-25T01:50:11Z",
+  "updated": "2026-12-25T02:41:21Z",
   "links": [
     {
       "rel": "root",
@@ -95,6 +95,12 @@
       "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/open-buildings-temporal/catalog.json",
       "type": "text/html",
       "title": "Google Open Buildings 2.5D Temporal in the Portolan data browser"
+    },
+    {
+      "rel": "icon",
+      "href": "./_assets/icon.png",
+      "type": "image/png",
+      "title": "Open Buildings Temporal catalog icon"
     },
     {
       "rel": "vcs",

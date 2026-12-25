@@ -1,85 +1,79 @@
 # Google Open Buildings 2.5D Temporal, 2021
 
-Annual rasters of building presence, building height and fractional building counts for 2021, from [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/): 624,572 GeoTIFFs of 12.5 by 12.5 km at 0.5 m pixels (about 4 m effective resolution), 20.5 TB, in 75 UTM zones across Africa, South and South-East Asia, Latin America and the Caribbean. Google inferred them from Sentinel-2 imagery centred on 30 June 2021. The GeoTIFFs stay in Google's public Cloud Storage bucket. This collection adds a STAC-GeoParquet tile index in 45 partitions, one per S2 level-2 cell, and two overview COGs at about 1.2 km. Query the whole year at `s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2021/index/s2_cell=*/items.parquet`. Read [AGENTS.md](AGENTS.md) before you read pixels: the bands need masking.
+[Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2021/collection.json) · [Source repository](https://github.com/portolan-mirrors/open-buildings-temporal) · [Report a problem](https://github.com/portolan-mirrors/open-buildings-temporal/issues) · [Hosting repository](https://source.coop/portolan-mirrors/open-buildings-temporal)
+
+Annual rasters of building presence, building height and fractional building counts for 2021, from [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/): 624,572 GeoTIFFs of 12.5 by 12.5 km at 0.5 m pixels (about 4 m effective resolution), 20.5 TB, in 75 UTM zones across Africa, South and South-East Asia, Latin America and the Caribbean. Google inferred them from Sentinel-2 imagery centred on 30 June 2021. The GeoTIFFs stay in Google's public Cloud Storage bucket. This collection adds a STAC-GeoParquet tile index in 45 partitions, one per S2 level-2 cell, and three overview COGs at about 1.2 km. Query the whole year at `s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2021/index/s2_cell=*/items.parquet`. Read [AGENTS.md](AGENTS.md) before you read pixels: the bands need masking.
 
 | | |
 |---|---|
-| GeoTIFFs | 624,572, 20.55 TB, linked in place |
+| GeoTIFFs | 624,572, 20.55 TB in Google's bucket, linked in place |
 | Raster date | 2021-06-30 |
 | Sentinel-2 imagery window | 2021-01-01 to 2021-12-27 |
-| Index partitions | 45 (`index/s2_cell=<token>/items.parquet`) |
+| Index partitions | 45; the largest is cell `93` with 44,137 GeoTIFFs |
 | UTM zones | 75 |
 | Licence | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode), applied by this catalog; Google also offers [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 
+## 2021 against 2020
+
+- 624,572 GeoTIFFs against 621,088 in 2020 (+3,484).
+- Most added GeoTIFFs: `23` (+1,509), `3b` (+1,441), `07` (+239).
+- Most lost GeoTIFFs: `8f` (-15), `33` (-11), `81` (-6).
+
+## Quickstart
+
+The five largest partitions of 2021, from the partition items:
+
+```sql
+SELECT "obt:s2_cell", "table:row_count" AS geotiffs, round("obt:upstream_bytes" / 1e12, 3) AS terabytes
+FROM read_parquet('s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2021/items.parquet')
+ORDER BY geotiffs DESC
+LIMIT 5;
+```
+
+To read pixels, take the GeoTIFF under a point from the cell's partition, here central Mexico City in cell
+`85`, then read a window with the recipe in the catalog's [AGENTS.md](../AGENTS.md#recipes):
+
+```sql
+INSTALL spatial; LOAD spatial;
+SELECT id, "proj:code", assets.data.href AS href
+FROM read_parquet('s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2021/index/s2_cell=85/items.parquet')
+WHERE ST_Contains(geometry, ST_Point(-99.1332, 19.4326))
+ORDER BY id;
+```
+
+## Schema
+
+One index row per GeoTIFF, as a STAC item: `id` (`<directory>-<file>`), `geometry` (the tile's
+square in OGC:CRS84), `datetime`, the imagery window, `proj:code`, `proj:shape` and
+`proj:transform`, `obt:location` (the same square in every year), `obt:s2_cell`, `obt:manifest`, and
+`assets.data` with the GeoTIFF's URL, size, MD5 and band list. `table:columns` in
+[collection.json](collection.json) describes every column, and the [catalog README](../README.md)
+the three bands.
+
 ## Partitions by S2 face
 
-The regions are approximate: an S2 face is a cube face, not a continent, so check a cell's
-geometry before you rely on the label.
+The regions are approximate: an S2 face is a cube face, not a continent.
 
-| Face | Region | Cells | GeoTIFFs |
-|---|---|---|---|
-| 0 | Africa, and eastern Brazil | 15 | 271,790 |
-| 1 | South Asia, South-East Asia and the Indian Ocean | 13 | 143,545 |
-| 3 | the western Pacific | 1 | 4,887 |
-| 4 | Latin America and the Caribbean | 13 | 192,203 |
-| 5 | the southern tips of South America and Africa | 3 | 12,147 |
-
-## Licence
-
-Google shares the data under both [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode) and the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), and each user picks
-one. This catalog applies CC BY 4.0. If you need the ODbL instead, for example to combine the data with
-OpenStreetMap, you can take the same files under it from Google. Attribute as: Google Open Buildings 2.5D Temporal Dataset, Google Research, CC BY 4.0. Leverages Copernicus Sentinel-2 data (2016-2023) processed by the European Space Agency.
-
-Google's dataset page adds a liability disclaimer: the licensors are not liable for any damages from
-use of the material. Read it on the [dataset page](https://sites.research.google/gr/open-buildings/temporal/).
+| Face | Region | Cells | GeoTIFFs | Docs |
+|---|---|---|---|---|
+| [0](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2021/face-0/catalog.json) | Africa, and eastern Brazil | 15 | 271,790 | [README](face-0/README.md) |
+| [1](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2021/face-1/catalog.json) | South Asia, South-East Asia and the Indian Ocean | 13 | 143,545 | [README](face-1/README.md) |
+| [3](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2021/face-3/catalog.json) | the western Pacific | 1 | 4,887 | [README](face-3/README.md) |
+| [4](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2021/face-4/catalog.json) | Latin America and the Caribbean | 13 | 192,203 | [README](face-4/README.md) |
+| [5](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2021/face-5/catalog.json) | southern South America and islands of the southern Indian Ocean | 3 | 12,147 | [README](face-5/README.md) |
 
 ## Maps
 
-The default style draws `overview.tif`: the building_fractional_count band summed per km², a proxy for
-buildings per km² (see [AGENTS.md](AGENTS.md) for why it is a proxy).
+Three styles over a light grey basemap, legends in the [catalog README](../README.md#maps):
+buildings per km² (`styles/density.json`, the default), the change against 2016
+(`styles/change.json`, this year minus 2016), and
+built volume per m² of ground (`styles/volume.json`).
 
-| Sum per km² | Colour |
-|---|---|
-| 1 to 10 | `#fff5cc` |
-| 10 to 50 | `#fed976` |
-| 50 to 200 | `#fd8d3c` |
-| 200 to 1,000 | `#e31a1c` |
-| 1,000 to 3,000 | `#b10026` |
-| 3,000 or more | `#67000d` |
+## Known limitations
 
-The second style draws `change.tif`, this year minus 2016, per km²:
+- UTM zones that other years have and 2021 lacks: EPSG:32713, EPSG:32726, EPSG:32731.
+- Its change map is 2021 minus 2016, so year-to-year jitter in either year shows up in it.
+- The catalog-wide quirks (masking, uncalibrated presence, counts, height accuracy, not strict COGs)
+  are in the catalog's [AGENTS.md](../AGENTS.md#quirks-a-query-will-hit).
 
-| Change per km² | Colour |
-|---|---|
-| below -200 | `#2166ac` |
-| -200 to -50 | `#67a9cf` |
-| -50 to -10 | `#d1e5f0` |
-| -10 to 10 | transparent |
-| 10 to 50 | `#fddbc7` |
-| 50 to 200 | `#ef8a62` |
-| 200 or more | `#b2182b` |
-
-## Provenance
-
-Source: Google's public bucket `gs://open-buildings-temporal-data/v1/` ([Cloud console](https://console.cloud.google.com/storage/browser/open-buildings-temporal-data/v1)),
-anonymous and not requester-pays. The tile index is built from Google's 75-zone
-set of Earth Engine ingestion manifests for 2021 (`v1/manifests/*_2021_06_30.json`), joined to the
-bucket listing for each file's size and MD5. Every tile in a manifest is in the bucket and every
-GeoTIFF in the bucket is in exactly one manifest; the build fails otherwise. Overviews come from each
-GeoTIFF's own 13 px internal overview, read with two small range requests per file. Nothing is
-resampled from full resolution. The scripts are in the [source repository](https://github.com/portolan-mirrors/open-buildings-temporal).
-
-The GeoTIFFs are tiled (512 px blocks), DEFLATE-compressed, with 14 internal overviews, but
-`rio cogeo validate` rejects them because the overviews are stored smallest first. GDAL and rasterio
-read them over HTTP with range requests all the same. See [AGENTS.md](AGENTS.md).
-
-## Citation
-
-W. Sirko, E. A. Brempong, J. T. C. Marcos, A. Annkah, A. Korme, M. A. Hassen, K. Sapkota, T. Shekel,
-A. Diack, S. Nevo, J. Hickey, J. Quinn. [High-Resolution Building and Road Detection from
-Sentinel-2](https://arxiv.org/abs/2310.11622), 2023.
-
-## Contact
-
-This mirror: nissim@radiant.earth, [issues](https://github.com/portolan-mirrors/open-buildings-temporal/issues). The data: Google's Open Buildings team, through the
-[dataset page](https://sites.research.google/gr/open-buildings/temporal/).
+Provenance, citation and contact are in the [catalog README](../README.md).

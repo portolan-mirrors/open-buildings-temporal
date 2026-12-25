@@ -2,6 +2,7 @@
   "version": 8,
   "name": "Open Buildings Temporal 2019: change in buildings per km² (2019 minus 2016)",
   "metadata": {
+    "description": "The change in the summed building_fractional_count per km², 2019 minus 2016, from the change COG, on a diverging ramp: blue for fewer, red for more. Transparent where the change is between -10 and +10 or there is no data. Needs maplibre-cog-protocol for cog:// sources.",
     "portolan:description": "The change in the summed building_fractional_count per km², 2019 minus 2016, from the change COG, on a diverging ramp: blue for fewer, red for more. Transparent where the change is between -10 and +10 or there is no data. Needs maplibre-cog-protocol for cog:// sources."
   },
   "sources": {
