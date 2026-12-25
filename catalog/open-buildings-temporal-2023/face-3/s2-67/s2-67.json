@@ -11,22 +11,22 @@
     "coordinates": [
       [
         [135.367, 0.157],
-        [135.39, -0.082],
-        [134.928, -0.099],
         [134.904, 0.132],
+        [134.928, -0.099],
+        [135.39, -0.082],
         [135.367, 0.157]
       ]
     ],
     "type": "Polygon"
   },
-  "bbox": [134.979007, -0.027793, 135.316009, 0.085298],
+  "bbox": [134.904, -0.099, 135.39, 0.157],
   "properties": {
     "title": "2023 tiles in S2 cell 67",
     "description": "The index partition for S2 level-2 cell `67` in 2023: 3 GeoTIFFs (0.00 TB in Google's bucket) in EPSG:32653. Each row is one STAC item that links one GeoTIFF where it sits. The geometry is a simplified outline that covers every tile.",
     "datetime": "2023-06-30T07:00:00Z",
     "start_datetime": "2023-01-01T08:00:00Z",
     "end_datetime": "2023-12-27T08:00:00Z",
-    "updated": "2026-12-25T01:00:00Z",
+    "updated": "2026-12-25T01:50:11Z",
     "table:row_count": 3,
     "table:primary_geometry": "geometry",
     "obt:s2_cell": "67",
@@ -61,8 +61,8 @@
       ],
       "title": "Tile index partition, 2023, S2 cell 67 (STAC-GeoParquet)",
       "description": "One row per GeoTIFF: its footprint, CRS, transform, dates, and URL.",
-      "file:size": 25610,
-      "file:checksum": "12205244a278be246ef569f7fc271fa66355fc260b8cb1b530dbb78fbc636510d9ed"
+      "file:size": 26843,
+      "file:checksum": "1220b1431477829bb1d9a368d926ef91c444844af77336bca782174f1949ec589e26"
     },
     "manifest-32653": {
       "href": "https://storage.googleapis.com/open-buildings-temporal-data/v1/manifests/67_EPSG_32653_2023_06_30.json",

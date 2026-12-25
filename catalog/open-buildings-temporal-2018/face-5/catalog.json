@@ -6,7 +6,7 @@
   ],
   "id": "open-buildings-temporal-2018-face-5",
   "title": "2018, S2 face 5",
-  "description": "The 2018 partitions in S2 face 5, the cube face centred on the South Pole: the southern tips of South America and Africa: 3 S2 level-2 cells, 12,123 GeoTIFFs, spanning 77.4° W to 39.6° E, 56.5° S to 41.8° S. Each item is one cell's partition of the tile index. The grouping follows the S2 cells that name Google's manifests.",
+  "description": "The 2018 partitions in S2 face 5, the cube face centred on the South Pole: the southern tips of South America and Africa: 3 S2 level-2 cells, 12,123 GeoTIFFs, spanning 77.5° W to 39.7° E, 56.6° S to 41.7° S. Each item is one cell's partition of the tile index. The grouping follows the S2 cells that name Google's manifests.",
   "links": [
     {
       "rel": "root",

@@ -12,46 +12,46 @@
       [
         [
           [71.875, -1.23],
-          [71.885, 0.157],
-          [75.06, 0.148],
-          [75.061, -1.23],
-          [74.316, -1.242],
-          [74.305, -1.853],
-          [72.63, -1.823],
           [72.619, -1.241],
+          [72.63, -1.823],
+          [74.305, -1.853],
+          [74.316, -1.242],
+          [75.061, -1.23],
+          [75.06, 0.148],
+          [71.885, 0.157],
           [71.875, -1.23]
         ]
       ],
       [
         [
           [71.111, -4.617],
-          [71.889, -4.614],
-          [71.906, -4.727],
-          [72.903, -4.744],
-          [72.896, -6.822],
-          [72.811, -6.842],
-          [72.799, -8.178],
-          [71.878, -8.175],
-          [71.876, -7.487],
-          [71.121, -7.49],
-          [71.106, -6.796],
-          [70.355, -6.784],
-          [70.358, -5.875],
           [71.103, -5.866],
+          [70.358, -5.875],
+          [70.355, -6.784],
+          [71.106, -6.796],
+          [71.121, -7.49],
+          [71.876, -7.487],
+          [71.878, -8.175],
+          [72.799, -8.178],
+          [72.811, -6.842],
+          [72.896, -6.822],
+          [72.903, -4.744],
+          [71.906, -4.727],
+          [71.889, -4.614],
           [71.111, -4.617]
         ]
       ]
     ],
     "type": "MultiPolygon"
   },
-  "bbox": [70.422022, -8.114598, 74.992343, 0.089098],
+  "bbox": [70.355, -8.178, 75.061, 0.157],
   "properties": {
     "title": "2022 tiles in S2 cell 25",
     "description": "The index partition for S2 level-2 cell `25` in 2022: 953 GeoTIFFs (0.01 TB in Google's bucket) in EPSG:32742, EPSG:32743. Each row is one STAC item that links one GeoTIFF where it sits. The geometry is a simplified outline that covers every tile.",
     "datetime": "2022-06-30T07:00:00Z",
     "start_datetime": "2022-01-01T08:00:00Z",
     "end_datetime": "2022-12-27T08:00:00Z",
-    "updated": "2026-12-25T01:00:00Z",
+    "updated": "2026-12-25T01:50:11Z",
     "table:row_count": 953,
     "table:primary_geometry": "geometry",
     "obt:s2_cell": "25",
@@ -87,8 +87,8 @@
       ],
       "title": "Tile index partition, 2022, S2 cell 25 (STAC-GeoParquet)",
       "description": "One row per GeoTIFF: its footprint, CRS, transform, dates, and URL.",
-      "file:size": 398606,
-      "file:checksum": "1220f3183fcb0afaf9e1e1e1de337bf53885420b4b3a1fa7a1c46db84b942e70f649"
+      "file:size": 399856,
+      "file:checksum": "12203597d1f4820a3370200170fb16c88ab7c7ac62b293eaf89b4fb87335275101d7"
     },
     "manifest-32742": {
       "href": "https://storage.googleapis.com/open-buildings-temporal-data/v1/manifests/25_EPSG_32742_2022_06_30.json",

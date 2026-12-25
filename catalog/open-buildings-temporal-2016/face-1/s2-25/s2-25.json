@@ -12,48 +12,48 @@
       [
         [
           [71.875, -1.23],
-          [71.881, 0.154],
-          [74.2, 0.152],
-          [74.204, -0.637],
-          [74.092, -0.653],
-          [74.092, -1.107],
-          [73.98, -1.123],
-          [73.979, -1.605],
-          [73.866, -1.622],
-          [73.858, -1.851],
-          [72.629, -1.822],
           [72.619, -1.241],
+          [72.629, -1.822],
+          [73.858, -1.851],
+          [73.866, -1.622],
+          [73.979, -1.605],
+          [73.98, -1.123],
+          [74.092, -1.107],
+          [74.092, -0.653],
+          [74.204, -0.637],
+          [74.2, 0.152],
+          [71.881, 0.154],
           [71.875, -1.23]
         ]
       ],
       [
         [
           [71.333, -5.618],
-          [71.1, -5.602],
-          [71.106, -4.62],
-          [71.889, -4.614],
-          [71.906, -4.727],
-          [72.901, -4.738],
-          [72.891, -5.92],
-          [72.221, -5.921],
-          [72.204, -5.808],
-          [71.884, -5.806],
-          [71.868, -5.731],
           [71.354, -5.734],
+          [71.868, -5.731],
+          [71.884, -5.806],
+          [72.204, -5.808],
+          [72.221, -5.921],
+          [72.891, -5.92],
+          [72.901, -4.738],
+          [71.906, -4.727],
+          [71.889, -4.614],
+          [71.106, -4.62],
+          [71.1, -5.602],
           [71.333, -5.618]
         ]
       ]
     ],
     "type": "MultiPolygon"
   },
-  "bbox": [71.166665, -5.853624, 74.134645, 0.089088],
+  "bbox": [71.1, -5.921, 74.204, 0.154],
   "properties": {
     "title": "2016 tiles in S2 cell 25",
     "description": "The index partition for S2 level-2 cell `25` in 2016: 467 GeoTIFFs (0.01 TB in Google's bucket) in EPSG:32742, EPSG:32743. Each row is one STAC item that links one GeoTIFF where it sits. The geometry is a simplified outline that covers every tile.",
     "datetime": "2016-06-30T07:00:00Z",
     "start_datetime": "2016-01-02T08:00:00Z",
     "end_datetime": "2016-12-27T08:00:00Z",
-    "updated": "2026-12-25T01:00:00Z",
+    "updated": "2026-12-25T01:50:11Z",
     "table:row_count": 467,
     "table:primary_geometry": "geometry",
     "obt:s2_cell": "25",
@@ -89,8 +89,8 @@
       ],
       "title": "Tile index partition, 2016, S2 cell 25 (STAC-GeoParquet)",
       "description": "One row per GeoTIFF: its footprint, CRS, transform, dates, and URL.",
-      "file:size": 211913,
-      "file:checksum": "12201decbd56a7a44f5c41f2fc619c0ccd1d39ccd34aff913f7e98a839f2754c673a"
+      "file:size": 213163,
+      "file:checksum": "1220b7ee4b19e649b4a1593fdce9e955280cae16e0f321a6144b0f39c1ad1eeae097"
     },
     "manifest-32742": {
       "href": "https://storage.googleapis.com/open-buildings-temporal-data/v1/manifests/25_EPSG_32742_2016_06_30.json",

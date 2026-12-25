@@ -5,4 +5,4 @@ of one S2 level-2 cell. The collection's [README](../README.md) covers the data 
 
 | Cell | GeoTIFFs | Extent | CRS of the GeoTIFFs |
 |---|---|---|---|
-| `69` | 4,880 | 135.0° E to 141.5° E, 9.5° S to 0.0° N | EPSG:32753, EPSG:32754 |
+| `69` | 4,880 | 134.9° E to 141.5° E, 9.5° S to 0.1° N | EPSG:32753, EPSG:32754 |

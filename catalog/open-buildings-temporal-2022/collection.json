@@ -70,11 +70,11 @@
     }
   ],
   "attribution": "Google Open Buildings 2.5D Temporal Dataset, Google Research, CC BY 4.0. Leverages Copernicus Sentinel-2 data (2016-2023) processed by the European Space Agency.",
-  "updated": "2026-12-25T01:00:00Z",
+  "updated": "2026-12-25T01:50:11Z",
   "extent": {
     "spatial": {
       "bbox": [
-        [-118.709729, -56.738288, 141.468015, 37.902411]
+        [-118.772, -56.809, 141.535, 37.973]
       ]
     },
     "temporal": {
@@ -266,7 +266,7 @@
     {
       "name": "links",
       "type": "list",
-      "description": "Empty."
+      "description": "One link, rel `collection`, to the absolute URL of the year's collection.json."
     },
     {
       "name": "assets",
@@ -328,8 +328,8 @@
       ],
       "title": "Partition items (STAC-GeoParquet)",
       "description": "The partition items of this collection, one row per S2 cell, with the partition's row count and outline. The tile rows are in `index/`.",
-      "file:size": 380758,
-      "file:checksum": "1220248ca0a54617ac14b9ee4ecbba635f12f8e44e444e63e0ad7cc6d85ef1ea5743"
+      "file:size": 380730,
+      "file:checksum": "12200015aab250e42bdb7c190ea3a81b017c969d8a9c32c0d471d5cce8dfb27387a8"
     },
     "overview": {
       "href": "./overview.tif",
@@ -364,8 +364,8 @@
           "description": "255 where a colour is drawn, else 0"
         }
       ],
-      "file:size": 15871365,
-      "file:checksum": "1220facc494f933f0e8da7a667fd4c593bee186ebdf20588b12ca59710974508ea1f"
+      "file:size": 15872512,
+      "file:checksum": "12205f4d9fceabf6fff9955782c772889d7ef8a1947c0089d2446e0e495a18e0647a"
     },
     "change": {
       "href": "./change.tif",
@@ -375,14 +375,14 @@
       ],
       "title": "Change in buildings per km², 2022 against 2016: COG at about 1.2 km, built by this mirror",
       "description": "The same per-km² sum as the overview, this year minus 2016, on the same grid, as 8-bit RGBA on a diverging ramp (see the README). Alpha is 0 where the change is between -10 and +10 or either year has no data. Year-to-year jitter in the model makes small changes noise. Built by `tools/make_overview.py`.",
-      "start_datetime": "2022-01-01T08:00:00Z",
+      "start_datetime": "2016-01-02T08:00:00Z",
       "end_datetime": "2022-12-27T08:00:00Z",
       "proj:code": "EPSG:3857",
       "proj:shape": [10240, 24064],
       "proj:transform": [1222.99245256282, 0.0, -13462700.917811524, 0.0, -1222.99245256282, 4696291.017841229],
       "data_type": "uint8",
-      "file:size": 8830302,
-      "file:checksum": "1220f7d55ed100daa3622e3f1c3e45c0bfc47275cecfc71b1a7df8dc0c968eba0210"
+      "file:size": 8540088,
+      "file:checksum": "12207b896a9efc651c5de440f9d8e09b675cfaadb7e73ba9c6a1df8e641e8a75aead"
     },
     "style-density": {
       "href": "./styles/density.json",
@@ -415,8 +415,8 @@
       ],
       "title": "Buildings per km², 2022, over Vietnam, Cambodia and Thailand",
       "description": "The default style's overview over Esri World Light Gray, framed on Vietnam, Cambodia and Thailand. Rendered by `tools/render_thumbnail.py`.",
-      "file:size": 329830,
-      "file:checksum": "122042d40b89abf5c9ff7dd7764e261a65ba1638e907e0419553ede2ecaf8cb69acd"
+      "file:size": 328935,
+      "file:checksum": "1220abc2d3d8fb6ad5d401f07de441942a258ce6f020f44ebfaa7f2c5c800f11bfcf"
     }
   },
   "links": [

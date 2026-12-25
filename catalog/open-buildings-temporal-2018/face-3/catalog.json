@@ -6,7 +6,7 @@
   ],
   "id": "open-buildings-temporal-2018-face-3",
   "title": "2018, S2 face 3",
-  "description": "The 2018 partitions in S2 face 3, the cube face centred on 180° at the equator: the western Pacific: 1 S2 level-2 cells, 4,885 GeoTIFFs, spanning 135.0° E to 141.5° E, 9.5° S to 0.0° N. Each item is one cell's partition of the tile index. The grouping follows the S2 cells that name Google's manifests.",
+  "description": "The 2018 partitions in S2 face 3, the cube face centred on 180° at the equator: the western Pacific: 1 S2 level-2 cells, 4,885 GeoTIFFs, spanning 134.9° E to 141.5° E, 9.5° S to 0.1° N. Each item is one cell's partition of the tile index. The grouping follows the S2 cells that name Google's manifests.",
   "links": [
     {
       "rel": "root",

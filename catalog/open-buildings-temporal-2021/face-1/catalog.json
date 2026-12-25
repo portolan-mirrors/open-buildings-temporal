@@ -6,7 +6,7 @@
   ],
   "id": "open-buildings-temporal-2021-face-1",
   "title": "2021, S2 face 1",
-  "description": "The 2021 partitions in S2 face 1, the cube face centred on 90° E at the equator: South Asia, South-East Asia and the Indian Ocean: 13 S2 level-2 cells, 143,545 GeoTIFFs, spanning 45.0° E to 135.1° E, 26.5° S to 37.3° N. Each item is one cell's partition of the tile index. The grouping follows the S2 cells that name Google's manifests.",
+  "description": "The 2021 partitions in S2 face 1, the cube face centred on 90° E at the equator: South Asia, South-East Asia and the Indian Ocean: 13 S2 level-2 cells, 143,545 GeoTIFFs, spanning 44.9° E to 135.1° E, 26.6° S to 37.4° N. Each item is one cell's partition of the tile index. The grouping follows the S2 cells that name Google's manifests.",
   "links": [
     {
       "rel": "root",

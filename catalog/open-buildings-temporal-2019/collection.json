@@ -70,11 +70,11 @@
     }
   ],
   "attribution": "Google Open Buildings 2.5D Temporal Dataset, Google Research, CC BY 4.0. Leverages Copernicus Sentinel-2 data (2016-2023) processed by the European Space Agency.",
-  "updated": "2026-12-25T01:00:00Z",
+  "updated": "2026-12-25T01:50:11Z",
   "extent": {
     "spatial": {
       "bbox": [
-        [-118.709729, -56.745187, 141.468015, 37.902411]
+        [-118.772, -56.815, 141.535, 37.973]
       ]
     },
     "temporal": {
@@ -263,7 +263,7 @@
     {
       "name": "links",
       "type": "list",
-      "description": "Empty."
+      "description": "One link, rel `collection`, to the absolute URL of the year's collection.json."
     },
     {
       "name": "assets",
@@ -325,8 +325,8 @@
       ],
       "title": "Partition items (STAC-GeoParquet)",
       "description": "The partition items of this collection, one row per S2 cell, with the partition's row count and outline. The tile rows are in `index/`.",
-      "file:size": 368754,
-      "file:checksum": "122076a0e9bb8031a8b98443522a7da0f1b5ecd1cd5b8f32305e284cd73bab80737a"
+      "file:size": 368797,
+      "file:checksum": "12206d66d8d225c37cad085953c0b2ae0c99e0d9a4350de8dcde6a97f6941c679c18"
     },
     "overview": {
       "href": "./overview.tif",
@@ -361,8 +361,8 @@
           "description": "255 where a colour is drawn, else 0"
         }
       ],
-      "file:size": 15601735,
-      "file:checksum": "12202c3d4fa2c3b429408a84c9636bd5a031f79e9b050ff11ad95201456bc70e8f6e"
+      "file:size": 15602411,
+      "file:checksum": "12209844633d17b1ed0ec398d5467e332037d55fa0cd1de0c122d0fabc0629adea5e"
     },
     "change": {
       "href": "./change.tif",
@@ -372,14 +372,14 @@
       ],
       "title": "Change in buildings per km², 2019 against 2016: COG at about 1.2 km, built by this mirror",
       "description": "The same per-km² sum as the overview, this year minus 2016, on the same grid, as 8-bit RGBA on a diverging ramp (see the README). Alpha is 0 where the change is between -10 and +10 or either year has no data. Year-to-year jitter in the model makes small changes noise. Built by `tools/make_overview.py`.",
-      "start_datetime": "2019-01-01T08:00:00Z",
+      "start_datetime": "2016-01-02T08:00:00Z",
       "end_datetime": "2019-12-27T08:00:00Z",
       "proj:code": "EPSG:3857",
       "proj:shape": [10240, 24064],
       "proj:transform": [1222.99245256282, 0.0, -13462700.917811524, 0.0, -1222.99245256282, 4696291.017841229],
       "data_type": "uint8",
-      "file:size": 7422114,
-      "file:checksum": "12205d90f4df05daad96cd1270dc4e3ee6f74d01d59bd2ca271a26fc1a7e7d4f82da"
+      "file:size": 7061816,
+      "file:checksum": "1220dc3e15edbaff75ffafa742473253069a9b6a99cf445c2a6ae7258a066541cb32"
     },
     "style-density": {
       "href": "./styles/density.json",
@@ -412,8 +412,8 @@
       ],
       "title": "Buildings per km², 2019, over Java",
       "description": "The default style's overview over Esri World Light Gray, framed on Java. Rendered by `tools/render_thumbnail.py`.",
-      "file:size": 155078,
-      "file:checksum": "1220523a865a1831ec97f3c116dc753d3752ae4c725d1c81cbace1f7625743e8499c"
+      "file:size": 155129,
+      "file:checksum": "1220d3f59da1ca1152896ce0b87e7cda71e1dc746ab542c20fbd2946fdf483d6101d"
     }
   },
   "links": [

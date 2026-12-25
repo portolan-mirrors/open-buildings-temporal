@@ -13,9 +13,12 @@ Annual rasters of building presence, building height and fractional building cou
 
 ## Partitions by S2 face
 
+The regions are approximate: an S2 face is a cube face, not a continent, so check a cell's
+geometry before you rely on the label.
+
 | Face | Region | Cells | GeoTIFFs |
 |---|---|---|---|
-| 0 | Africa | 15 | 272,012 |
+| 0 | Africa, and eastern Brazil | 15 | 272,012 |
 | 1 | South Asia, South-East Asia and the Indian Ocean | 13 | 144,135 |
 | 3 | the western Pacific | 1 | 4,888 |
 | 4 | Latin America and the Caribbean | 13 | 193,260 |

@@ -6,7 +6,7 @@
   ],
   "id": "open-buildings-temporal-2019-face-4",
   "title": "2019, S2 face 4",
-  "description": "The 2019 partitions in S2 face 4, the cube face centred on 90° W at the equator: Latin America and the Caribbean: 13 S2 level-2 cells, 191,956 GeoTIFFs, spanning 118.7° W to 44.9° W, 44.1° S to 33.5° N. Each item is one cell's partition of the tile index. The grouping follows the S2 cells that name Google's manifests.",
+  "description": "The 2019 partitions in S2 face 4, the cube face centred on 90° W at the equator: Latin America and the Caribbean: 13 S2 level-2 cells, 191,956 GeoTIFFs, spanning 118.8° W to 44.8° W, 44.2° S to 33.6° N. Each item is one cell's partition of the tile index. The grouping follows the S2 cells that name Google's manifests.",
   "links": [
     {
       "rel": "root",

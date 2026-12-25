@@ -70,11 +70,11 @@
     }
   ],
   "attribution": "Google Open Buildings 2.5D Temporal Dataset, Google Research, CC BY 4.0. Leverages Copernicus Sentinel-2 data (2016-2023) processed by the European Space Agency.",
-  "updated": "2026-12-25T01:00:00Z",
+  "updated": "2026-12-25T01:50:11Z",
   "extent": {
     "spatial": {
       "bbox": [
-        [-118.709729, -56.524414, 141.468015, 37.902411]
+        [-118.772, -56.594, 141.535, 37.973]
       ]
     },
     "temporal": {
@@ -263,7 +263,7 @@
     {
       "name": "links",
       "type": "list",
-      "description": "Empty."
+      "description": "One link, rel `collection`, to the absolute URL of the year's collection.json."
     },
     {
       "name": "assets",
@@ -325,8 +325,8 @@
       ],
       "title": "Partition items (STAC-GeoParquet)",
       "description": "The partition items of this collection, one row per S2 cell, with the partition's row count and outline. The tile rows are in `index/`.",
-      "file:size": 368246,
-      "file:checksum": "12208e368892b2768655e5c34eac10d9735b20eb8b026742fc4a9a237ac86b2faf3b"
+      "file:size": 368204,
+      "file:checksum": "1220570d058c61f2c55384e93412d983342a5072ac729669e964d6338d7578272e64"
     },
     "overview": {
       "href": "./overview.tif",
@@ -361,8 +361,8 @@
           "description": "255 where a colour is drawn, else 0"
         }
       ],
-      "file:size": 15449428,
-      "file:checksum": "1220f14ee4d0e88eebab2191152de8fb08c3fc80f11e64d298495c9b114019888526"
+      "file:size": 15450298,
+      "file:checksum": "1220cb8079159903bf41711f8a1237a44019f65a03e7e25098ded5f2f3f529f31f61"
     },
     "change": {
       "href": "./change.tif",
@@ -372,14 +372,14 @@
       ],
       "title": "Change in buildings per km², 2017 against 2016: COG at about 1.2 km, built by this mirror",
       "description": "The same per-km² sum as the overview, this year minus 2016, on the same grid, as 8-bit RGBA on a diverging ramp (see the README). Alpha is 0 where the change is between -10 and +10 or either year has no data. Year-to-year jitter in the model makes small changes noise. Built by `tools/make_overview.py`.",
-      "start_datetime": "2017-01-01T08:00:00Z",
+      "start_datetime": "2016-01-02T08:00:00Z",
       "end_datetime": "2017-12-27T08:00:00Z",
       "proj:code": "EPSG:3857",
       "proj:shape": [10240, 24064],
       "proj:transform": [1222.99245256282, 0.0, -13462700.917811524, 0.0, -1222.99245256282, 4696291.017841229],
       "data_type": "uint8",
-      "file:size": 6242878,
-      "file:checksum": "12201d6f336dff646452f755ca133baddfa9fccfc9a29ba81f20969aad1c970caae9"
+      "file:size": 5793566,
+      "file:checksum": "12206b540652cb6140ba52ff4b32be9981b1bcc4cf77af9f4eb4887b59b31da2593f"
     },
     "style-density": {
       "href": "./styles/density.json",
@@ -412,8 +412,8 @@
       ],
       "title": "Buildings per km², 2017, over Lake Victoria, Kenya, Uganda and Rwanda",
       "description": "The default style's overview over Esri World Light Gray, framed on Lake Victoria, Kenya, Uganda and Rwanda. Rendered by `tools/render_thumbnail.py`.",
-      "file:size": 388095,
-      "file:checksum": "1220aff648fc1937f42168526269b890809a68576baa5b72ffc2cd59cb4821c0f570"
+      "file:size": 388702,
+      "file:checksum": "12205d874e3e0c96cf1d5e67b9c62aa21de09e1301ee1cecaeec737931779e60b14a"
     }
   },
   "links": [

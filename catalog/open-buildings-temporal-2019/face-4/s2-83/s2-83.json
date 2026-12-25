@@ -11,26 +11,26 @@
     "coordinates": [
       [
         [-113.333, 18.466],
-        [-113.31, 19.407],
-        [-113.191, 19.425],
-        [-113.183, 19.655],
-        [-112.602, 19.663],
-        [-112.584, 19.547],
-        [-112.46, 19.536],
         [-112.486, 18.485],
+        [-112.46, 19.536],
+        [-112.584, 19.547],
+        [-112.602, 19.663],
+        [-113.183, 19.655],
+        [-113.191, 19.425],
+        [-113.31, 19.407],
         [-113.333, 18.466]
       ]
     ],
     "type": "Polygon"
   },
-  "bbox": [-113.269181, 18.526908, -112.522297, 19.592691],
+  "bbox": [-113.333, 18.466, -112.46, 19.663],
   "properties": {
     "title": "2019 tiles in S2 cell 83",
     "description": "The index partition for S2 level-2 cell `83` in 2019: 60 GeoTIFFs (0.00 TB in Google's bucket) in EPSG:32612. Each row is one STAC item that links one GeoTIFF where it sits. The geometry is a simplified outline that covers every tile.",
     "datetime": "2019-06-30T07:00:00Z",
     "start_datetime": "2019-01-01T08:00:00Z",
     "end_datetime": "2019-12-27T08:00:00Z",
-    "updated": "2026-12-25T01:00:00Z",
+    "updated": "2026-12-25T01:50:11Z",
     "table:row_count": 60,
     "table:primary_geometry": "geometry",
     "obt:s2_cell": "83",
@@ -65,8 +65,8 @@
       ],
       "title": "Tile index partition, 2019, S2 cell 83 (STAC-GeoParquet)",
       "description": "One row per GeoTIFF: its footprint, CRS, transform, dates, and URL.",
-      "file:size": 48647,
-      "file:checksum": "122055fdb34dfd5d206de601a221ddfba6a7065968be8a72bcdbdf38646f53b8eee5"
+      "file:size": 49880,
+      "file:checksum": "122022ee3d5636b2557ebcf4c7bd9fd3769fa8bcb1cbc4001d5f258cfda83bd3b6c3"
     },
     "manifest-32612": {
       "href": "https://storage.googleapis.com/open-buildings-temporal-data/v1/manifests/83_EPSG_32612_2019_06_30.json",

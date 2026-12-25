@@ -5,6 +5,6 @@ of one S2 level-2 cell. The collection's [README](../README.md) covers the data 
 
 | Cell | GeoTIFFs | Extent | CRS of the GeoTIFFs |
 |---|---|---|---|
-| `b5` | 175 | 36.5° E to 39.6° E, 47.5° S to 46.2° S | EPSG:32737 |
-| `bd` | 11,101 | 77.4° W to 57.3° W, 56.7° S to 42.6° S | EPSG:32718, EPSG:32719, EPSG:32720, EPSG:32721 |
-| `bf` | 891 | 67.4° W to 56.3° W, 52.3° S to 41.8° S | EPSG:32719, EPSG:32720, EPSG:32721 |
+| `b5` | 175 | 36.4° E to 39.7° E, 47.5° S to 46.1° S | EPSG:32737 |
+| `bd` | 11,101 | 77.5° W to 57.2° W, 56.8° S to 42.5° S | EPSG:32718, EPSG:32719, EPSG:32720, EPSG:32721 |
+| `bf` | 891 | 67.5° W to 56.2° W, 52.4° S to 41.7° S | EPSG:32719, EPSG:32720, EPSG:32721 |

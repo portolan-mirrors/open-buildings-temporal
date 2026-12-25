@@ -11,26 +11,26 @@
     "coordinates": [
       [
         [-92.532, 0.127],
-        [-89.881, 0.124],
-        [-89.881, -2.542],
-        [-91.768, -2.513],
-        [-91.785, -2.395],
-        [-91.903, -2.378],
-        [-91.903, -1.91],
         [-92.518, -1.91],
+        [-91.903, -1.91],
+        [-91.903, -2.378],
+        [-91.785, -2.395],
+        [-91.768, -2.513],
+        [-89.881, -2.542],
+        [-89.881, 0.124],
         [-92.532, 0.127]
       ]
     ],
     "type": "Polygon"
   },
-  "bbox": [-92.468855, -2.478187, -89.943772, 0.061302],
+  "bbox": [-92.532, -2.542, -89.881, 0.127],
   "properties": {
     "title": "2023 tiles in S2 cell 9b",
     "description": "The index partition for S2 level-2 cell `9b` in 2023: 539 GeoTIFFs (0.01 TB in Google's bucket) in EPSG:32715. Each row is one STAC item that links one GeoTIFF where it sits. The geometry is a simplified outline that covers every tile.",
     "datetime": "2023-06-30T07:00:00Z",
     "start_datetime": "2023-01-01T08:00:00Z",
     "end_datetime": "2023-12-27T08:00:00Z",
-    "updated": "2026-12-25T01:00:00Z",
+    "updated": "2026-12-25T01:50:11Z",
     "table:row_count": 539,
     "table:primary_geometry": "geometry",
     "obt:s2_cell": "9b",
@@ -65,8 +65,8 @@
       ],
       "title": "Tile index partition, 2023, S2 cell 9b (STAC-GeoParquet)",
       "description": "One row per GeoTIFF: its footprint, CRS, transform, dates, and URL.",
-      "file:size": 240541,
-      "file:checksum": "1220690d0b914f21203045c188bdd9ec98ad947e7b710564692ded68f49034b593c4"
+      "file:size": 241791,
+      "file:checksum": "1220d98bb8e31ee72df88d22db1a7fc8694f54c88fa3a85a3c31458a86cd0945878b"
     },
     "manifest-32715": {
       "href": "https://storage.googleapis.com/open-buildings-temporal-data/v1/manifests/9b_EPSG_32715_2023_06_30.json",
