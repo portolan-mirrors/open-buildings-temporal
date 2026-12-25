@@ -1,0 +1,26 @@
+# What publishes, and where.
+#
+# Everything under publish_dir is synced 1:1 to write_prefix. Data files are
+# never placed under publish_dir, so they cannot be published by accident.
+# Source Cooperative serves these objects: data.source.coop returns raw bytes,
+# source.coop renders the human-facing page.
+
+# The proxy addresses the account as the bucket and the product as the prefix.
+write_prefix: s3://portolan-mirrors/open-buildings-temporal
+
+# Every href in the catalog is built from this.
+public_base: https://data.source.coop/portolan-mirrors/open-buildings-temporal
+
+region: us-west-2
+
+# A profile in ~/.aws/config with `credential_process = source-coop creds`
+# and `endpoint_url = https://data.source.coop`. Publishing is by hand; see
+# the "Publishing" section of AGENTS.md.
+profile: source-coop-proxy
+
+publish_dir: catalog
+
+# The tile index partitions, the partition-item tables and the overview COGs,
+# built by tools/ and read by tools/upload_data.py. Outside the repository,
+# on the root disk.
+data_dir: ../open-buildings-temporal-work/publish
