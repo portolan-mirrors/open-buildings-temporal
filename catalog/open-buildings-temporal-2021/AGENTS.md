@@ -28,6 +28,7 @@ ORDER BY id;
 ```
 
 <!-- claim: central Mexico City is covered by 4 GeoTIFFs in EPSG:32614. A row returned disproves it.
+INSTALL spatial; LOAD spatial;
 SELECT n FROM (
   SELECT count(*) AS n, count(*) FILTER (WHERE "proj:code" <> 'EPSG:32614') AS other
   FROM read_parquet('s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2021/index/s2_cell=85/items.parquet')

@@ -28,6 +28,7 @@ ORDER BY id;
 ```
 
 <!-- claim: central Ho Chi Minh City is covered by 1 GeoTIFF in EPSG:32648. A row returned disproves it.
+INSTALL spatial; LOAD spatial;
 SELECT n FROM (
   SELECT count(*) AS n, count(*) FILTER (WHERE "proj:code" <> 'EPSG:32648') AS other
   FROM read_parquet('s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2022/index/s2_cell=31/items.parquet')

@@ -41,6 +41,13 @@ and manifests declare none, and the band objects say `raster:scale` 1 and `raste
 Read the index over S3, the fastest path: `s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/`.
 The same files are at `https://data.source.coop/portolan-mirrors/open-buildings-temporal/`. Always put
 the partition key in the path or the `WHERE` clause. The whole index for all years is about 2 GB.
+
+<!-- claim: the index partitions of all years total between 1.5 and 2.5 GB. A row returned disproves it.
+SELECT total FROM (
+  SELECT sum(assets.data."file:size") AS total
+  FROM read_parquet('s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-*/items.parquet'))
+WHERE total NOT BETWEEN 1.5e9 AND 2.5e9
+-->
 With `hive_partitioning = true`, also pass `hive_types = {'s2_cell': 'VARCHAR'}`: otherwise DuckDB
 reads `s2_cell=01` as the number 1. Every row also carries the cell as the string `obt:s2_cell`.
 
@@ -130,6 +137,15 @@ LIMIT 5;
 
 On the first build, 605,871 of the 653,444 locations have a GeoTIFF in all eight years.
 
+<!-- claim: 605,871 of the 653,444 locations have a GeoTIFF in all eight years. A row returned disproves it.
+SELECT * FROM (
+  SELECT count(*) AS locations, count(*) FILTER (WHERE years = 8) AS all_years FROM (
+    SELECT "obt:location", count(DISTINCT collection) AS years
+    FROM read_parquet('s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-*/index/*/items.parquet')
+    GROUP BY "obt:location"))
+WHERE locations <> 653444 OR all_years <> 605871
+-->
+
 ## Quirks a query will hit
 
 - **The GeoTIFFs are not strict COGs.** They are tiled (512 px), DEFLATE-compressed with the
@@ -152,9 +168,11 @@ On the first build, 605,871 of the 653,444 locations have a GeoTIFF in all eight
   segmentation and 0.40 to 0.45 for built-up area, depending on the region
   ([technical report](https://arxiv.org/abs/2310.11622), Table 11).
 - **Counts are sums.** The report derives a count by summing the model output over an area and
-  dividing by a scaling factor. The published band already includes that factor: summed over this
-  catalog's 1.2 km overviews, it gives about 1.84 billion buildings for 2016 and 2.40 billion for 2023
-  (first build, area-weighted, `tools/make_overview.py` grids). Treat small-area counts as estimates.
+  dividing by a scaling factor. Google does not say whether the published band includes that factor.
+  This mirror infers that it does, because the plain sum is a building count of a plausible size:
+  summed over this catalog's 1.2 km overviews, it gives about 1.84 billion buildings for 2016 and 2.40
+  billion for 2023 (first build, area-weighted, from the `tools/make_overview.py` float grids, which
+  are not published, so no query here reproduces it). Treat small-area counts as estimates.
   The report gives a count R² of 0.84 to 0.94 by region on 192 m tiles (Table 10).
 - **Height accuracy.** "The mean absolute error of building height prediction is 1.5 meters and was
   only evaluated in North America, Europe and Japan." Errors grow with height (report, Table 9).
@@ -188,6 +206,14 @@ LIMIT 1
 The GeoTIFFs are in 78 WGS 84 UTM zones (`proj:code`). The index geometry and bbox are in OGC:CRS84.
 To read a window, transform your point or box into the tile's `proj:code`, as the recipe does. A
 mosaic across zones needs a warp: build a GDAL VRT per zone, or warp each window.
+
+<!-- claim: the GeoTIFFs are in 78 UTM zones, all WGS 84 (EPSG:326xx or 327xx). A row returned disproves it.
+SELECT * FROM (
+  SELECT count(DISTINCT z) AS zones, count(DISTINCT z) FILTER (WHERE NOT regexp_matches(z, '^EPSG:32[67][0-9][0-9]$')) AS other
+  FROM (SELECT unnest("obt:proj_codes") AS z
+        FROM read_parquet('s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-*/items.parquet')))
+WHERE zones <> 78 OR other <> 0
+-->
 
 ## Licence
 

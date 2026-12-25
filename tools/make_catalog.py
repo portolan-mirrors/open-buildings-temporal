@@ -26,7 +26,7 @@ from common import (  # noqa: E402
     SLUG, YEARS, collection_id, face_of,
 )
 from bands import bands_json  # noqa: E402
-from ramp import CHANGE_RAMP, DENSITY_RAMP  # noqa: E402
+from ramp import CHANGE_RAMP, DENSITY_RAMP, VOLUME_RAMP  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -134,6 +134,12 @@ def nav_links(level_up):
     ]
 
 
+def nav_line(json_path):
+    """The four navigation links for a README title: browser, repository, issues, hosting page."""
+    return (f"[Open in data browser]({BROWSER}/{json_path}) · [Source repository]({REPO}) · "
+            f"[Report a problem]({REPO}/issues) · [Hosting repository]({HUMAN_BASE})")
+
+
 PROVIDERS = [
     {"name": "Google Research, Open Buildings", "roles": ["producer", "processor", "licensor"],
      "url": SITE,
@@ -190,6 +196,26 @@ INDEX_COLUMNS = [
 ]
 
 
+# The columns of <collection>/items.parquet (the partition items) a query uses.
+ITEMS_COLUMNS = [
+    ("id", "string", "Item id, `s2-<token>`."),
+    ("collection", "string", "The collection id, `open-buildings-temporal-<year>`."),
+    ("geometry", "geometry", "A simplified outline that covers every GeoTIFF of the partition (OGC:CRS84)."),
+    ("bbox", "struct", "Bounds of the outline."),
+    ("datetime", "timestamp", "The raster date, 30 June of the year."),
+    ("start_datetime", "timestamp", "Oldest Sentinel-2 imagery date among the partition's GeoTIFFs."),
+    ("end_datetime", "timestamp", "Newest Sentinel-2 imagery date among the partition's GeoTIFFs."),
+    ("updated", "timestamp", "When this mirror last rebuilt the partition."),
+    ("table:row_count", "int64", "GeoTIFFs in the partition: rows in its index file."),
+    ("obt:s2_cell", "string", "Token of the S2 level-2 cell, the partition key."),
+    ("obt:proj_codes", "list<string>", "UTM zones (`EPSG:326xx`, `EPSG:327xx`) of the partition's GeoTIFFs."),
+    ("obt:upstream_bytes", "int64", "Total size in bytes of the partition's GeoTIFFs in Google's bucket."),
+    ("assets", "struct", "`data`: the partition's index file (absolute URL), its size and checksum; "
+                         "`manifest-<epsg>`: Google's manifests for the cell."),
+    ("links", "list", "One link, rel `collection`, to the collection's absolute URL."),
+]
+
+
 def style_doc(year, which):
     coll = collection_id(year)
     if which == "density":
@@ -198,6 +224,13 @@ def style_doc(year, which):
                 "sequential ramp from 1 to more than 3,000. Transparent where there is no data or the "
                 "sum is below 1. Needs maplibre-cog-protocol for cog:// sources.")
         src = f"cog://{PUBLIC_BASE}/{coll}/overview.tif"
+    elif which == "volume":
+        name = f"Open Buildings Temporal {year}: built volume per m² of ground"
+        desc = ("The building_height band averaged over every pixel, buildings and ground alike, from "
+                "the volume COG: built volume in m³ per m² of ground, on a sequential purple ramp from "
+                "0.01 to more than 3. Transparent where there is no data or the value is below 0.01. "
+                "Needs maplibre-cog-protocol for cog:// sources.")
+        src = f"cog://{PUBLIC_BASE}/{coll}/volume.tif"
     else:
         other = 2023 if year == 2016 else 2016
         span = f"{year} minus {other}" if year != 2016 else f"{other} minus {year}"
@@ -209,7 +242,7 @@ def style_doc(year, which):
     return {
         "version": 8,
         "name": name,
-        "metadata": {"portolan:description": desc},
+        "metadata": {"description": desc, "portolan:description": desc},
         "sources": {
             "basemap": {
                 "type": "raster", "tileSize": 256,
@@ -232,6 +265,15 @@ def ramp_words():
     for k, (lo, rgb) in enumerate(DENSITY_RAMP):
         hi = DENSITY_RAMP[k + 1][0] if k + 1 < len(DENSITY_RAMP) else None
         rng = f"{fmt(lo)} to {fmt(hi)}" if hi else f"{fmt(lo)} or more"
+        parts.append(f"| {rng} | `#{rgb[0]:02x}{rgb[1]:02x}{rgb[2]:02x}` |")
+    return "\n".join(parts)
+
+
+def volume_words():
+    parts = []
+    for k, (lo, rgb) in enumerate(VOLUME_RAMP):
+        hi = VOLUME_RAMP[k + 1][0] if k + 1 < len(VOLUME_RAMP) else None
+        rng = f"{lo} to {hi}" if hi else f"{lo} or more"
         parts.append(f"| {rng} | `#{rgb[0]:02x}{rgb[1]:02x}{rgb[2]:02x}` |")
     return "\n".join(parts)
 
@@ -338,7 +380,7 @@ def collection_doc(year, parts, ov, updated, thumb, other_parts):
         f"zones across Africa, South and South-East Asia, Latin America and the Caribbean. Google "
         f"inferred them from Sentinel-2 imagery centred on 30 June {year}. The GeoTIFFs stay in Google's "
         f"public Cloud Storage bucket. This collection adds a STAC-GeoParquet tile index in "
-        f"{len(parts)} partitions, one per S2 level-2 cell, and two overview COGs at about 1.2 km. "
+        f"{len(parts)} partitions, one per S2 level-2 cell, and three overview COGs at about 1.2 km. "
         f"Query the whole year at `{S3_BASE}/{coll}/index/s2_cell=*/items.parquet`. Read "
         f"[AGENTS.md](AGENTS.md) before you read pixels: the bands need masking.")
     links = [
@@ -376,6 +418,7 @@ def collection_doc(year, parts, ov, updated, thumb, other_parts):
             "title": "Partition items (STAC-GeoParquet)",
             "description": ("The partition items of this collection, one row per S2 cell, with the "
                             "partition's row count and outline. The tile rows are in `index/`."),
+            "table:columns": [{"name": n, "type": t, "description": d} for n, t, d in ITEMS_COLUMNS],
             **ov["items"],
         },
         "overview": {
@@ -431,6 +474,31 @@ def collection_doc(year, parts, ov, updated, thumb, other_parts):
             "title": f"Change in buildings per km² against {other}",
             "description": "The change COG over a light grey basemap: blue for fewer, red for more.",
         },
+        "volume": {
+            "href": "./volume.tif", "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+            "roles": ["visual"],
+            "title": f"Built volume per m² of ground, {year}: COG at about 1.2 km, built by this mirror",
+            "description": (
+                "The building_height mean over each GeoTIFF's 13 by 13 px internal overview, on the "
+                "overview's grid. Google's overview averages every 0.5 m pixel, and height is 0 off "
+                "buildings in the tiles this mirror sampled, so the value is built volume in m³ per m² "
+                "of ground (equivalently, mean height over all ground). Drawn as 8-bit RGBA on the "
+                "purple ramp in the README; alpha is 0 below 0.01 or where there is no data. A picture: "
+                "read the GeoTIFFs for numbers. Built by `tools/make_overview.py`."),
+            "start_datetime": start, "end_datetime": end,
+            "proj:code": "EPSG:3857",
+            "proj:shape": ov["volume.tif"]["proj:shape"],
+            "proj:transform": ov["volume.tif"]["proj:transform"],
+            "data_type": "uint8",
+            "file:size": ov["volume.tif"]["file:size"],
+            "file:checksum": ov["volume.tif"]["file:checksum"],
+        },
+        "style-volume": {
+            "href": "./styles/volume.json", "type": "application/vnd.mapbox.style+json",
+            "roles": ["style"],
+            "title": "Built volume per m² of ground",
+            "description": "The volume COG over a light grey basemap: darker purple for more volume.",
+        },
     }
     if thumb:
         assets["thumbnail"] = {
@@ -484,11 +552,16 @@ def face_catalog(year, face, items):
     coll = collection_id(year)
     bbox = union_bbox([it["bbox"] for _, it in items])
     rows = sum(it["properties"]["table:row_count"] for _, it in items)
+    path = f"{coll}/face-{face}/catalog.json"
     links = [
         {"rel": "root", "href": "../../catalog.json", "type": "application/json"},
         {"rel": "parent", "href": "../collection.json", "type": "application/json"},
+        {"rel": "self", "href": f"{PUBLIC_BASE}/{path}", "type": "application/json"},
         {"rel": "describedby", "href": "./README.md", "type": "text/markdown", "title": "Face README"},
         {"rel": "agents", "href": "./AGENTS.md", "type": "text/markdown", "title": "Face agent guide"},
+        {"rel": "alternate", "href": f"{BROWSER}/{path}", "type": "text/html",
+         "title": f"{year}, S2 face {face} in the Portolan data browser"},
+        *nav_links(2),
     ]
     for iid, it in items:
         links.append({"rel": "item", "href": f"./{iid}/{iid}.json", "type": "application/geo+json",
@@ -498,6 +571,7 @@ def face_catalog(year, face, items):
         "stac_version": "1.1.0",
         "stac_extensions": [PORTOLAN_EXT],
         "id": f"{coll}-face-{face}",
+        "updated": max(it["properties"]["updated"] for _, it in items),
         "title": f"{year}, S2 face {face}",
         "description": (f"The {year} partitions in S2 face {face}, the cube face {FACES[face]}: "
                         f"{len(items)} S2 level-2 cells, {fmt(rows)} GeoTIFFs, spanning {bbox_words(bbox)}. "
@@ -516,6 +590,8 @@ def face_docs(year, face, items):
         f"{bbox_words(it['bbox'])} | {', '.join(it['properties']['obt:proj_codes'])} |"
         for _, it in items)
     readme = f"""# {year}, S2 face {face}
+
+{nav_line(f"{coll}/face-{face}/catalog.json")}
 
 The {year} index partitions in S2 face {face}, the cube face {FACES[face]}. Each item is the partition
 of one S2 level-2 cell. The collection's [README](../README.md) covers the data and its licence.
@@ -559,6 +635,8 @@ def root_catalog(years_rows, updated):
          "title": "Sirko et al. 2023, High-Resolution Building and Road Detection from Sentinel-2"},
         {"rel": "alternate", "href": f"{BROWSER}/catalog.json", "type": "text/html",
          "title": "Google Open Buildings 2.5D Temporal in the Portolan data browser"},
+        {"rel": "icon", "href": "./_assets/icon.png", "type": "image/png",
+         "title": "Open Buildings Temporal catalog icon"},
         *nav_links(0),
     ]
     for y in sorted(years_rows):
@@ -586,7 +664,49 @@ def root_catalog(years_rows, updated):
     }
 
 
-def collection_readme(year, coll_doc, parts):
+CITIES = {  # the thumbnail city of each year's agent guide: name, S2 cell, lon, lat
+    2016: ("Lagos", "11", 3.3792, 6.5244),
+    2017: ("Nairobi", "19", 36.8219, -1.2833),
+    2018: ("Dhaka", "37", 90.4125, 23.8103),
+    2019: ("Jakarta", "2f", 106.8456, -6.2088),
+    2020: ("Cairo", "15", 31.2357, 30.0444),
+    2021: ("Mexico City", "85", -99.1332, 19.4326),
+    2022: ("Ho Chi Minh City", "31", 106.6297, 10.8231),
+    2023: ("São Paulo", "95", -46.6333, -23.5505),
+}
+
+
+def year_comparison(year, parts, all_parts):
+    """Generated prose on how this year differs from the year before (or after, for 2016)."""
+    ref = year - 1 if year > YEARS[0] else year + 1
+    prev = {k.split("/")[1]: v for k, v in all_parts.items() if k.startswith(f"{ref}/")}
+    rows, prows = sum(p["row_count"] for p in parts.values()), sum(p["row_count"] for p in prev.values())
+    zones = {e for p in parts.values() for e in p["epsg"]}
+    pzones = {e for p in prev.values() for e in p["epsg"]}
+    delta = sorted(((parts.get(c, {}).get("row_count", 0) - prev.get(c, {}).get("row_count", 0), c)
+                    for c in set(parts) | set(prev)), reverse=True)
+    grew = [f"`{c}` ({d:+,})" for d, c in delta if d > 0][:3]
+    shrank = [f"`{c}` ({d:+,})" for d, c in reversed(delta) if d < 0][:3]
+    lines = [f"- {fmt(rows)} GeoTIFFs against {fmt(prows)} in {ref} ({rows - prows:+,})."]
+    if set(parts) - set(prev):
+        lines.append("- Cells with GeoTIFFs this year and none in " + str(ref) + ": "
+                     + ", ".join(f"`{c}`" for c in sorted(set(parts) - set(prev))) + ".")
+    if set(prev) - set(parts):
+        lines.append(f"- Cells with GeoTIFFs in {ref} and none this year: "
+                     + ", ".join(f"`{c}`" for c in sorted(set(prev) - set(parts))) + ".")
+    if zones - pzones:
+        lines.append(f"- UTM zones new against {ref}: " + ", ".join(f"EPSG:{e}" for e in sorted(zones - pzones)) + ".")
+    if pzones - zones:
+        lines.append(f"- UTM zones of {ref} absent this year: " + ", ".join(f"EPSG:{e}" for e in sorted(pzones - zones)) + ".")
+    if grew:
+        lines.append("- Most added GeoTIFFs: " + ", ".join(grew) + ".")
+    if shrank:
+        lines.append("- Most lost GeoTIFFs: " + ", ".join(shrank) + ".")
+    return ref, "\n".join(lines)
+
+
+def collection_readme(year, coll_doc, parts, all_parts):
+    coll = collection_id(year)
     other = 2023 if year == 2016 else 2016
     rows = coll_doc["table:row_count"]
     nbytes = sum(p["bytes"] for p in parts.values())
@@ -594,80 +714,142 @@ def collection_readme(year, coll_doc, parts):
     for c, p in parts.items():
         faces.setdefault(face_of(c), []).append((c, p))
     face_rows = "\n".join(
-        f"| {f} | {FACES[f].split(': ')[1]} | {len(v)} | {fmt(sum(p['row_count'] for _, p in v))} |"
+        f"| [{f}]({BROWSER}/{coll}/face-{f}/catalog.json) | {FACES[f].split(': ')[1]} | {len(v)} | "
+        f"{fmt(sum(p['row_count'] for _, p in v))} | [README](face-{f}/README.md) |"
         for f, v in sorted(faces.items()))
     t0 = coll_doc["extent"]["temporal"]["interval"][0]
+    ref, comparison = year_comparison(year, parts, all_parts)
+    city, cell, lon, lat = CITIES[year]
+    biggest = max(parts.items(), key=lambda kv: kv[1]["row_count"])
+    limits = []
+    if year in (2016, 2017):
+        limits.append(f"Google lists fewer Sentinel-2 timeframes for 2016 and 2017 as a cause of "
+                      f"temporal instability, so {year} is less stable than later years.")
+    missing = sorted({e for k, v in all_parts.items() for e in v["epsg"]}
+                     - {e for p in parts.values() for e in p["epsg"]})
+    if missing:
+        limits.append(f"UTM zones that other years have and {year} lacks: "
+                      + ", ".join(f"EPSG:{e}" for e in missing) + ".")
+    if year == 2016:
+        limits.append("Its change map is 2023 minus 2016, the same picture as 2023's.")
+    else:
+        limits.append(f"Its change map is {year} minus 2016, so year-to-year jitter in either year shows up in it.")
+    limit_lines = "\n".join(f"- {t}" for t in limits)
     return f"""# Google Open Buildings 2.5D Temporal, {year}
+
+{nav_line(f"{coll}/collection.json")}
 
 {coll_doc['description']}
 
 | | |
 |---|---|
-| GeoTIFFs | {fmt(rows)}, {nbytes / 1e12:.2f} TB, linked in place |
+| GeoTIFFs | {fmt(rows)}, {nbytes / 1e12:.2f} TB in Google's bucket, linked in place |
 | Raster date | {year}-06-30 |
 | Sentinel-2 imagery window | {t0[0][:10]} to {t0[1][:10]} |
-| Index partitions | {len(parts)} (`index/s2_cell=<token>/items.parquet`) |
+| Index partitions | {len(parts)}; the largest is cell `{biggest[0]}` with {fmt(biggest[1]['row_count'])} GeoTIFFs |
 | UTM zones | {len(coll_doc['summaries']['proj:code'])} |
 | Licence | [CC BY 4.0]({CC_BY}), applied by this catalog; Google also offers [ODbL 1.0]({ODBL}) |
 
+## {year} against {ref}
+
+{comparison}
+
+## Quickstart
+
+The five largest partitions of {year}, from the partition items:
+
+```sql
+SELECT "obt:s2_cell", "table:row_count" AS geotiffs, round("obt:upstream_bytes" / 1e12, 3) AS terabytes
+FROM read_parquet('{S3_BASE}/{coll}/items.parquet')
+ORDER BY geotiffs DESC
+LIMIT 5;
+```
+
+To read pixels, take the GeoTIFF under a point from the cell's partition, here central {city} in cell
+`{cell}`, then read a window with the recipe in the catalog's [AGENTS.md](../AGENTS.md#recipes):
+
+```sql
+INSTALL spatial; LOAD spatial;
+SELECT id, "proj:code", assets.data.href AS href
+FROM read_parquet('{S3_BASE}/{coll}/index/s2_cell={cell}/items.parquet')
+WHERE ST_Contains(geometry, ST_Point({lon}, {lat}))
+ORDER BY id;
+```
+
+## Schema
+
+One index row per GeoTIFF, as a STAC item: `id` (`<directory>-<file>`), `geometry` (the tile's
+square in OGC:CRS84), `datetime`, the imagery window, `proj:code`, `proj:shape` and
+`proj:transform`, `obt:location` (the same square in every year), `obt:s2_cell`, `obt:manifest`, and
+`assets.data` with the GeoTIFF's URL, size, MD5 and band list. `table:columns` in
+[collection.json](collection.json) describes every column, and the [catalog README](../README.md)
+the three bands.
+
 ## Partitions by S2 face
 
-The regions are approximate: an S2 face is a cube face, not a continent, so check a cell's
-geometry before you rely on the label.
+The regions are approximate: an S2 face is a cube face, not a continent.
 
-| Face | Region | Cells | GeoTIFFs |
-|---|---|---|---|
+| Face | Region | Cells | GeoTIFFs | Docs |
+|---|---|---|---|---|
 {face_rows}
-
-## Licence
-
-Google shares the data under both [CC BY 4.0]({CC_BY}) and the [ODbL 1.0]({ODBL}), and each user picks
-one. This catalog applies CC BY 4.0. If you need the ODbL instead, for example to combine the data with
-OpenStreetMap, you can take the same files under it from Google. Attribute as: {ATTRIBUTION}
-
-Google's dataset page adds a liability disclaimer: the licensors are not liable for any damages from
-use of the material. Read it on the [dataset page]({SITE}).
 
 ## Maps
 
-The default style draws `overview.tif`: the building_fractional_count band summed per km², a proxy for
-buildings per km² (see [AGENTS.md](AGENTS.md) for why it is a proxy).
+Three styles over a light grey basemap, legends in the [catalog README](../README.md#maps):
+buildings per km² (`styles/density.json`, the default), the change against {other}
+(`styles/change.json`, {f'this year minus {other}' if year != 2016 else f'{other} minus this year'}), and
+built volume per m² of ground (`styles/volume.json`).
+
+## Known limitations
+
+{limit_lines}
+- The catalog-wide quirks (masking, uncalibrated presence, counts, height accuracy, not strict COGs)
+  are in the catalog's [AGENTS.md](../AGENTS.md#quirks-a-query-will-hit).
+
+Provenance, citation and contact are in the [catalog README](../README.md).
+"""
+
+
+def maps_section():
+    """The legends of the three styles, for the root README's generated Maps section."""
+    return f"""<!-- generated: maps (tools/make_catalog.py) -->
+## Maps
+
+Each year has three overview COGs at about 1.2 km, built from each GeoTIFF's 13 px internal overview,
+and a style for each.
+
+**Buildings per km²** (`overview.tif`, the default style): the building_fractional_count band summed
+per km², a proxy for buildings per km² (see [AGENTS.md](AGENTS.md#quirks-a-query-will-hit)).
 
 | Sum per km² | Colour |
 |---|---|
 {ramp_words()}
 
-The second style draws `change.tif`, {f'this year minus {other}' if year != 2016 else f'{other} minus this year'}, per km²:
+**Change against 2016** (`change.tif`): that sum minus the 2016 sum (for 2016, 2023 minus 2016).
 
 | Change per km² | Colour |
 |---|---|
 {change_words()}
 
-## Provenance
+**Built volume per m² of ground** (`volume.tif`): the building_height band averaged over every pixel.
+Height is 0 off buildings (in every tile this mirror sampled), so this is m³ of building per m² of
+ground.
 
-Source: Google's public bucket `gs://open-buildings-temporal-data/v1/` ([Cloud console]({CONSOLE})),
-anonymous and not requester-pays. The tile index is built from Google's {len(coll_doc['summaries']['proj:code'])}-zone
-set of Earth Engine ingestion manifests for {year} (`v1/manifests/*_{year}_06_30.json`), joined to the
-bucket listing for each file's size and MD5. Every tile in a manifest is in the bucket and every
-GeoTIFF in the bucket is in exactly one manifest; the build fails otherwise. Overviews come from each
-GeoTIFF's own 13 px internal overview, read with two small range requests per file. Nothing is
-resampled from full resolution. The scripts are in the [source repository]({REPO}).
+| m³ per m² | Colour |
+|---|---|
+{volume_words()}
+<!-- /generated: maps -->"""
 
-The GeoTIFFs are tiled (512 px blocks), DEFLATE-compressed, with 14 internal overviews, but
-`rio cogeo validate` rejects them because the overviews are stored smallest first. GDAL and rasterio
-read them over HTTP with range requests all the same. See [AGENTS.md](AGENTS.md).
 
-## Citation
-
-W. Sirko, E. A. Brempong, J. T. C. Marcos, A. Annkah, A. Korme, M. A. Hassen, K. Sapkota, T. Shekel,
-A. Diack, S. Nevo, J. Hickey, J. Quinn. [High-Resolution Building and Road Detection from
-Sentinel-2]({PAPER}), 2023.
-
-## Contact
-
-This mirror: {CONTACT}, [issues]({REPO}/issues). The data: Google's Open Buildings team, through the
-[dataset page]({SITE}).
-"""
+def write_root_readme_maps():
+    path = os.path.join(CATALOG, "README.md")
+    text = open(path).read()
+    start, end = "<!-- generated: maps", "<!-- /generated: maps -->"
+    if start not in text:
+        raise SystemExit("catalog/README.md has no generated maps section to fill")
+    a = text.index(start)
+    b = text.index(end) + len(end)
+    write_text(path, text[:a] + maps_section() + text[b:])
 
 
 def main():
@@ -727,18 +909,20 @@ def main():
         other_parts = {k.split("/")[1]: v for k, v in stats["partitions"].items()
                        if k.startswith(f"{other}/")}
         doc = collection_doc(year, parts, ov, updated, thumb, other_parts)
-        for key, rel in (("style-density", "styles/density.json"), ("style-change", "styles/change.json")):
+        for key, rel in (("style-density", "styles/density.json"), ("style-change", "styles/change.json"),
+                         ("style-volume", "styles/volume.json")):
             path = os.path.join(cdir, rel)
             write_json(path, style_doc(year, key.split("-")[1]))
             doc["assets"][key].update(file_fields(path))
         if thumb:
             doc["assets"]["thumbnail"].update(file_fields(os.path.join(cdir, "thumbnail.png")))
         write_json(os.path.join(cdir, "collection.json"), doc)
-        write_text(os.path.join(cdir, "README.md"), collection_readme(year, doc, parts))
+        write_text(os.path.join(cdir, "README.md"), collection_readme(year, doc, parts, stats["partitions"]))
         years_rows[year] = doc["table:row_count"]
         newest = max(newest, updated)
         print(f"{coll}: {len(parts)} partitions, {fmt(doc['table:row_count'])} rows", flush=True)
     write_json(os.path.join(CATALOG, "catalog.json"), root_catalog(years_rows, newest))
+    write_root_readme_maps()
 
 
 if __name__ == "__main__":

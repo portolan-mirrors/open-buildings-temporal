@@ -12,7 +12,7 @@ licence. This page holds what is particular to 2016.
 
 ## 2016 specifics
 
-- The first year of the series. Google lists fewer Sentinel-2 timeframes for 2016 and 2017 as a cause of temporal instability, so changes measured from 2016 overstate real growth more than later pairs do.
+- The first year of the series. Google lists fewer Sentinel-2 timeframes for 2016 and 2017 as a cause of temporal instability, so treat changes measured from 2016 with more caution than later pairs. This mirror has not measured the size or direction of that effect.
 - UTM zones EPSG:32713, 32726 and 32731 have no tiles before 2022, and S2 cell `67` has none this year.
 - This collection's change style shows 2023 minus 2016, the same picture as the 2023 collection's change style: 2016 is the base year of every other year's comparison.
 
@@ -29,6 +29,7 @@ ORDER BY id;
 ```
 
 <!-- claim: central Lagos is covered by 1 GeoTIFF in EPSG:32631. A row returned disproves it.
+INSTALL spatial; LOAD spatial;
 SELECT n FROM (
   SELECT count(*) AS n, count(*) FILTER (WHERE "proj:code" <> 'EPSG:32631') AS other
   FROM read_parquet('s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2016/index/s2_cell=11/items.parquet')
