@@ -140,19 +140,30 @@ with tempfile.TemporaryDirectory() as tmp:
           "open-buildings-temporal-2020/overview.tif" in got
           and "open-buildings-temporal-2019/index/s2_cell=11/items.parquet" not in got)
 
-# Partitions a due year lost are deleted; other years' are kept.
-before = {"2019/11": {}, "2019/67": {}, "2020/67": {}}
+# Partitions a due year lost are deleted with their item, and with their
+# face's files when the face is left empty; other years' are kept.
+before = {"2019/11": {}, "2019/13": {}, "2019/67": {}, "2020/67": {}}
 after = {"2019/11": {}, "2020/67": {}}
 gone = sync.removed_partitions(before, after, due=[2019])
-check("removed partition listed", gone == ["open-buildings-temporal-2019/index/s2_cell=67/items.parquet"])
+check(f"removed partitions listed: {gone}", gone == [
+    "open-buildings-temporal-2019/face-0/s2-13/s2-13.json",
+    "open-buildings-temporal-2019/face-3/AGENTS.md",
+    "open-buildings-temporal-2019/face-3/README.md",
+    "open-buildings-temporal-2019/face-3/catalog.json",
+    "open-buildings-temporal-2019/face-3/s2-67/s2-67.json",
+    "open-buildings-temporal-2019/index/s2_cell=13/items.parquet",
+    "open-buildings-temporal-2019/index/s2_cell=67/items.parquet",
+])
+check("the same keys on a retry", sync.removed_partitions(before, after, due=[2019]) == gone)
 check("untouched years are never listed", sync.removed_partitions(before, {}, due=[2016]) == [])
+import make_catalog  # noqa: E402
+check("face rule matches make_catalog", all(sync.face_of(c) == make_catalog.face_of(c)
+                                            for c in ("01", "1f", "21", "67", "85", "9b", "a1")))
 with tempfile.TemporaryDirectory() as tmp:
     good = Path(tmp) / "ok.txt"
     good.write_text("\n".join(gone) + "\n")
-    check("remover reads its list", remove_data.read_list(good) == gone)
+    check("remover accepts every key the sync lists", remove_data.read_list(good) == gone)
     meta = "open-buildings-temporal-2019/face-3/s2-67/s2-67.json"
-    good.write_text("\n".join(gone + [meta]) + "\n")
-    check("remover accepts a face item", remove_data.read_list(good) == gone + [meta])
     for key in ("open-buildings-temporal-2019/collection.json", "open-buildings-temporal-2019/overview.tif",
                 "other/index/s2_cell=67/items.parquet", "../x"):
         bad = Path(tmp) / "bad.txt"
@@ -178,7 +189,7 @@ with tempfile.TemporaryDirectory() as tmp:
         remove_data.main([str(good), "--confirm"], client=rec)
     bucket, prefix = remove_data.split_s3_uri(remove_data.load_config()["write_prefix"])
     check("remover deletes exactly the prefixed keys",
-          rec.deleted == [(bucket, f"{prefix}/{k}") for k in gone + [meta]])
+          rec.deleted == [(bucket, f"{prefix}/{k}") for k in gone])
     rec = Recorder()
     bad.write_text("open-buildings-temporal-2019/collection.json\n")
     try:
@@ -299,7 +310,7 @@ with tempfile.TemporaryDirectory() as tmp:
 # Each notice gets its own stable key.
 with tempfile.TemporaryDirectory() as tmp:
     both = copy.deepcopy(STATE)
-    both["top_level"] = ["v1/", "v2/"]
+    both["top_level"] = ["v1/", "v2/", "v3/"]
     both["manifests"]["01_EPSG_32723_2024_06_30"] = m("f")
     out = Path(tmp) / "out"
     os.environ["GITHUB_OUTPUT"] = str(out)
@@ -316,7 +327,7 @@ with tempfile.TemporaryDirectory() as tmp:
     line = next(ln for ln in out.read_text().splitlines() if ln.startswith("notices="))
     notices = json.loads(line[len("notices="):])
     alone = sync.diff(STATE, {**STATE, "top_level": ["v1/", "v2/"]})[1]
-    check("two notices, two keys", len(notices) == 2 and len({n["key"] for n in notices}) == 2)
+    check("three notices, three keys", len(notices) == 3 and len({n["key"] for n in notices}) == 3)
     check("a notice keeps its key when another appears",
           sync.notice_key(alone[0]) in {n["key"] for n in notices})
 

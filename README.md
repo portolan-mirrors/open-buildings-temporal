@@ -109,8 +109,10 @@ env -u AWS_PROFILE $P tools/upload_data.py --confirm && env -u AWS_PROFILE $P to
 ```
 
 Data goes before metadata, so no published document points at a file that is not there yet.
-Neither script deletes anything. `tools/remove_data.py LIST --confirm` deletes listed index
-partitions, and only those.
+Neither script deletes anything. `tools/remove_data.py LIST --confirm` deletes only two kinds of
+listed key: index partitions, and the generated face files (a partition item, or a face's catalog,
+README and AGENTS) of partitions that are gone. Run it last, after `publish.py` has published the
+metadata that no longer names them.
 
 ## How this mirror stays current
 

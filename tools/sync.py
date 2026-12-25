@@ -69,13 +69,12 @@ def year_of(manifest):
 def diff(old, new):
     """(due years, notices, per-manifest changes) between two probes."""
     notices = []
+    # One notice per folder, so each keeps its key when others come and go.
     for key in ("top_level", "v1_folders"):
-        added = sorted(set(new[key]) - set(old[key]))
-        gone = sorted(set(old[key]) - set(new[key]))
-        if added:
-            notices.append(f"new folder(s) in the bucket: {', '.join(added)}. A new release? Review it by hand.")
-        if gone:
-            notices.append(f"folder(s) gone from the bucket: {', '.join(gone)}.")
+        for folder in sorted(set(new[key]) - set(old[key])):
+            notices.append(f"new folder in the bucket: {folder}. A new release? Review it by hand.")
+        for folder in sorted(set(old[key]) - set(new[key])):
+            notices.append(f"folder gone from the bucket: {folder}.")
     changes = {}
     for name in sorted(set(old["manifests"]) | set(new["manifests"])):
         a, b = old["manifests"].get(name), new["manifests"].get(name)
@@ -164,14 +163,31 @@ def collect_changed(data, changed, due, redraw):
     return sorted(out)
 
 
+def face_of(token):
+    """The S2 face of a cell token (the same rule as tools/make_catalog.py)."""
+    return int(token.ljust(16, "0"), 16) >> 61
+
+
 def removed_partitions(before, after, due):
-    """Data keys of partitions of due years that the rebuild no longer has."""
-    gone = []
+    """Keys of what the published tree loses with the partitions a due year no longer has.
+
+    Derived from the partition statistics alone, so a retry after a failed
+    gate lists the same keys: each lost partition's item, the generated files
+    of a face left with no partition, then the partition data itself.
+    """
+    meta, data = [], []
     for key in sorted(set(before) - set(after)):
         year, cell = key.split("/")
-        if int(year) in due:
-            gone.append(f"{collection_id(int(year))}/index/s2_cell={cell}/items.parquet")
-    return gone
+        if int(year) not in due:
+            continue
+        coll = collection_id(int(year))
+        face = face_of(cell)
+        meta.append(f"{coll}/face-{face}/s2-{cell}/s2-{cell}.json")
+        if not any(k.startswith(f"{year}/") and face_of(k.split("/")[1]) == face for k in after):
+            for name in ("catalog.json", "README.md", "AGENTS.md"):
+                meta.append(f"{coll}/face-{face}/{name}")
+        data.append(f"{coll}/index/s2_cell={cell}/items.parquet")
+    return sorted(set(meta)) + data
 
 
 def rebuild(due, state, work):
@@ -230,23 +246,14 @@ def rebuild(due, state, work):
     # A distinct file, never the recorded probe itself; main() promotes it.
     candidate = os.path.join(work, "upstream.candidate.json")
     upstream.write(state, candidate)
-    meta_before = catalog_files()
     run(PY, os.path.join(HERE, "make_catalog.py"), "--data-dir", data, "--upstream", candidate)
     changed = os.path.join(work, "changed")
     collect_changed(data, changed, due, redraw)
     # Lost partitions: their generated metadata first, then their data.
     removed = os.path.join(work, "removed.txt")
     with open(removed, "w") as f:
-        f.writelines(k + "\n" for k in sorted(meta_before - catalog_files()))
         f.writelines(k + "\n" for k in removed_partitions(before, after, due))
     return changed, removed, candidate
-
-
-def catalog_files():
-    """Every file under catalog/, as keys relative to it."""
-    base = os.path.join(ROOT, "catalog")
-    return {os.path.relpath(os.path.join(r, n), base).replace(os.sep, "/")
-            for r, _, files in os.walk(base) for n in files}
 
 
 def main():
