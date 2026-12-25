@@ -125,7 +125,69 @@ with tempfile.TemporaryDirectory() as tmp:
     except SystemExit:
         pass
 
+# read_overviews.prune: exact names only, in the literal directory.
+import read_overviews  # noqa: E402
+with tempfile.TemporaryDirectory() as tmp:
+    d = Path(tmp) / "ov[1]"
+    d.mkdir()
+    keep, other = "m1." + "a" * 64 + ".npy", "m1." + "b" * 64 + ".npy"
+    names = [keep, other, "m1.npy", "m1.done", "m1.backup.npy", "m10." + "c" * 64 + ".npy",
+             "m1.123.tmp.npy"]
+    for n in names:
+        (d / n).write_text("x")
+    read_overviews.prune(str(d), "m1", str(d / keep))
+    left = sorted(p.name for p in d.iterdir())
+    check(f"prune keeps only what it must: {left}",
+          left == sorted([keep, "m1.backup.npy", "m10." + "c" * 64 + ".npy", "m1.123.tmp.npy"]))
+
+# visual(): each COG reads the right band of the right year, on its ramp.
+with tempfile.TemporaryDirectory() as tmp:
+    from rasterio.transform import Affine
+    from ramp import CHANGE_RAMP, DENSITY_RAMP, VOLUME_RAMP
+    build, publish = Path(tmp) / "build", Path(tmp) / "publish"
+    (build / "overview-float").mkdir(parents=True)
+    tr = Affine(1222.99245256282, 0, 0, 0, -1222.99245256282, 0)
+
+    def float_tif(year, count, height):
+        bands = np.full((3, 1, 4), np.nan, dtype=np.float32)
+        bands[0, 0, :] = count
+        bands[1, 0, :] = height
+        bands[2, 0, :] = 0.5  # presence: never drawn
+        with rasterio.open(build / "overview-float" / f"{year}.tif", "w", driver="GTiff", width=4, height=1,
+                           count=3, dtype="float32", crs="EPSG:3857", transform=tr, nodata=np.nan) as dst:
+            dst.write(bands)
+
+    per = make_overview.PIXELS_PER_KM2
+    # 2019 pixels: [no data, low, mid, high]
+    float_tif(2019, [np.nan, 0.1 / per, 60 / per, 4000 / per], [np.nan, 0.001, 0.3, 5.0])
+    float_tif(2016, [np.nan, 0.1 / per, 0.0, 4000 / per], [np.nan, 0.0, 0.0, 0.0])
+    with contextlib.redirect_stdout(io.StringIO()):
+        make_overview.visual(str(build), 2019, str(publish))
+
+    def rgba(name):
+        with rasterio.open(publish / "open-buildings-temporal-2019" / name) as src:
+            check(f"{name} on the float grid", src.transform == tr and src.crs.to_epsg() == 3857)
+            return src.read()[:, 0, :].T  # (4 pixels, RGBA)
+
+    def colour(ramp, value):
+        rgb = None
+        for lo, c in ramp:
+            if value >= lo:
+                rgb = c
+        return tuple(rgb) + (255,) if rgb else (0, 0, 0, 0)
+
+    vol, den, chg = rgba("volume.tif"), rgba("overview.tif"), rgba("change.tif")
+    check("volume: nodata transparent", tuple(vol[0]) == (0, 0, 0, 0))
+    check("volume: below 0.01 transparent", tuple(vol[1]) == (0, 0, 0, 0))
+    check("volume: 0.3 on the purple ramp, unscaled", tuple(vol[2]) == colour(VOLUME_RAMP, 0.3))
+    check("volume: 5 in the top class", tuple(vol[3]) == colour(VOLUME_RAMP, 5.0))
+    check("density: scaled to per km2", tuple(den[2]) == colour(DENSITY_RAMP, 60))
+    check("density: below 1 transparent", tuple(den[1]) == (0, 0, 0, 0))
+    want = [c for lo, c in CHANGE_RAMP if lo <= 60][-1]
+    check("change: this year minus 2016", tuple(chg[2]) == tuple(want) + (255,))
+    check("change: no change transparent", tuple(chg[3]) == (0, 0, 0, 0))
+
 if fails:
     print("\n".join(f"error  {f}" for f in fails))
     raise SystemExit(1)
-print("OK: mosaic overlap rule, cache fingerprint and shared grid")
+print("OK: mosaic overlap rule, cache fingerprint, shared grid, and the three visual COGs")

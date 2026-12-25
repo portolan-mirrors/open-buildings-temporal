@@ -47,7 +47,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import upstream  # noqa: E402
-from common import BUCKET_HTTPS, YEARS, collection_id, face_of  # noqa: E402
+from common import BUCKET_HTTPS, OVERVIEWS, YEARS, collection_id, face_of  # noqa: E402
 
 STATS = os.path.join(HERE, "stats.json")
 
@@ -139,8 +139,8 @@ def years_to_mosaic(redraw):
 def collect_changed(data, changed, due, redraw):
     """Hard-link the files this run rebuilt from DATA into CHANGED.
 
-    The upload set: every partition of a due year, the overview and change
-    COGs of a redrawn year, and every year's partition-item table
+    The upload set: every partition of a due year, the overview COGs
+    (common.OVERVIEWS) of a redrawn year, and every year's partition-item table
     (make_catalog rewrites them; unchanged ones are byte-identical, so
     re-uploading them is harmless and small). Returns the relative paths.
     """
@@ -156,7 +156,7 @@ def collect_changed(data, changed, due, redraw):
             year = int(parts[0].rsplit("-", 1)[1])
             wanted = (parts[1:] == ["items.parquet"]) or \
                 (year in due and parts[1] == "index" and name == "items.parquet") or \
-                (year in redraw and parts[1:] in (["overview.tif"], ["change.tif"], ["volume.tif"]))
+                (year in redraw and len(parts) == 2 and parts[1] in OVERVIEWS)
             if wanted:
                 dst = os.path.join(changed, rel)
                 os.makedirs(os.path.dirname(dst), exist_ok=True)

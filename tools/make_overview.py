@@ -24,8 +24,10 @@ overview.tif, the fractional count summed per km^2 (the mean over the pixel
 times 4,000,000 half-metre pixels per km^2) on a fixed sequential ramp, and
 change.tif, that sum minus the 2016 sum on a diverging ramp. The 2016
 collection's change.tif is the 2023 sum minus the 2016 sum, the same map as
-2023's. volume.tif is the building_height mean over the pixel (height is 0 off
-buildings, so it is built volume per m^2 of ground) on a sequential ramp. Alpha is 0 where there is
+2023's. volume.tif is the unmasked building_height mean over the pixel on a
+sequential ramp: an estimate of built volume per m^2 of ground, on the
+assumption (true in the tiles this mirror sampled, not stated by Google) that
+height is 0 off buildings. Alpha is 0 where there is
 no data, below the first break, or (change) where the change is small.
 """
 
@@ -222,7 +224,8 @@ def visual(build, year, publish):
     write_rgba(os.path.join(publish, coll, "overview.tif"), colorize(density, DENSITY_RAMP), transform)
     change = density - other if year != 2016 else other - density
     write_rgba(os.path.join(publish, coll, "change.tif"), colorize_change(change, CHANGE_RAMP), transform)
-    height, _ = read_band(build, year, 2)  # mean over every pixel, 0 off buildings
+    del other, change  # about 2 GB on the full grid; free them before the height band
+    height, _ = read_band(build, year, 2)  # the unmasked mean over every pixel
     write_rgba(os.path.join(publish, coll, "volume.tif"), colorize(height, VOLUME_RAMP), transform)
     v = density[np.isfinite(density)]
     print(f"{year}: density p50/p90/p99/max {np.percentile(v, 50):.1f}/{np.percentile(v, 90):.1f}/"

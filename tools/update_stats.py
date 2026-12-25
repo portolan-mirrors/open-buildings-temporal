@@ -32,11 +32,10 @@ from rasterio.warp import transform_bounds
 from shapely.geometry import mapping, shape
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import YEARS, collection_id  # noqa: E402
+from common import OVERVIEWS, YEARS, collection_id  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATS = os.path.join(HERE, "stats.json")
-OVERVIEWS = ("overview.tif", "change.tif", "volume.tif")
 
 
 def sha256_multihash(path):

@@ -29,8 +29,9 @@ def colorize(values, ramp):
         out[3][m] = 255
     return out
 
-# Mean building height over all ground (m), which is built volume per m^2 of
-# ground (m^3/m^2): building_height is 0 off buildings. Sequential, purple.
+# Unmasked mean building height over all ground (m): an estimate of built
+# volume per m^2 of ground (m^3/m^2), where height is 0 off buildings (as in
+# the tiles this mirror sampled). Sequential, purple.
 VOLUME_RAMP = (
     (0.01, (237, 248, 251)),
     (0.05, (191, 211, 230)),

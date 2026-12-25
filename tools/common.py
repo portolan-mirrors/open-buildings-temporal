@@ -49,3 +49,7 @@ def tile_extensions():
 def face_of(token):
     """The S2 cube face (0 to 5) of an S2 cell token: the top three bits of its id."""
     return int(token.ljust(16, "0"), 16) >> 61
+
+
+# The overview COGs of each collection, drawn by tools/make_overview.py visual.
+OVERVIEWS = ("overview.tif", "change.tif", "volume.tif")

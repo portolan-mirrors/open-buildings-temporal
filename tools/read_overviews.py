@@ -20,7 +20,7 @@ header parse. Downloads are anonymous and free to the reader.
 
 import argparse
 import asyncio
-import glob
+import re
 import os
 import struct
 import sys
@@ -80,6 +80,20 @@ async def read_tile(session, path, level, generation):
         return np.stack(out)
 
 
+def prune(out, manifest, keep):
+    """Delete this manifest's cached arrays of other inputs, and its old-format pair.
+
+    Lists the literal directory and matches exact names only: <manifest>.<64 hex>.npy,
+    and the earlier <manifest>.npy and <manifest>.done. Nothing else is touched.
+    """
+    pattern = re.compile(rf"^{re.escape(manifest)}\.[0-9a-f]{{64}}\.npy$")
+    legacy = {f"{manifest}.npy", f"{manifest}.done"}
+    for name in os.listdir(out):
+        path = os.path.join(out, name)
+        if path != keep and (pattern.match(name) or name in legacy):
+            os.remove(path)
+
+
 def array_path(out, manifest, fp):
     """Where the array for these exact inputs lives (shared with make_overview.py)."""
     return os.path.join(out, f"{manifest}.{fp}.npy")
@@ -110,17 +124,15 @@ async def main_async(args):
             fp = overview_fingerprint(g.path, g.generation, args.level)
             dest = array_path(args.out, man, fp)
             if os.path.exists(dest):
+                prune(args.out, man, dest)  # also finishes a cleanup an interruption cut short
                 continue
             arrs = await run_manifest(session, sem, list(g.path), list(g.generation), args.level)
-            if os.path.exists(dest):  # the other worker finished it meanwhile
-                continue
-            tmp = os.path.join(args.out, f"{man}.{os.getpid()}.tmp.npy")
-            np.save(tmp, np.stack(arrs))
-            os.replace(tmp, dest)
-            for old in glob.glob(os.path.join(args.out, f"{glob.escape(man)}.*.npy")):
-                if old != dest and ".tmp." not in old:
-                    os.remove(old)  # an array of other inputs: never valid again
-            print(f"[{i + 1}/{len(groups)}] {man} {len(arrs)} tiles", flush=True)
+            if not os.path.exists(dest):  # else the other worker finished it meanwhile
+                tmp = os.path.join(args.out, f"{man}.{os.getpid()}.tmp.npy")
+                np.save(tmp, np.stack(arrs))
+                os.replace(tmp, dest)
+                print(f"[{i + 1}/{len(groups)}] {man} {len(arrs)} tiles", flush=True)
+            prune(args.out, man, dest)
 
 
 def main():
