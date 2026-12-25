@@ -47,7 +47,7 @@ CI_LIGHT = os.environ.get("CI_LIGHT") == "1"
 def is_remote(href: str) -> bool:
     """True for an absolute URL or a fragment-only reference, judged on the parsed href."""
     parts = urlsplit(href)
-    return bool(parts.scheme or parts.netloc) or (not parts.path and bool(parts.fragment))
+    return bool(parts.scheme or parts.netloc) or href.startswith("#")
 
 
 def stac_documents() -> list[Path]:
@@ -189,7 +189,8 @@ def selftest() -> None:
                     errors.append(f"selftest (CI_LIGHT={light}): {href} gave {got!r}, wanted {want!r}")
     BASE, DATA, CI_LIGHT = saved
     for href, want in (("https://example.org/x.json", True), ("#frag", True), ("mailto:a@b.org", True),
-                       ("./missing.json?source=https://example.org", False), ("./a.json#b", False)):
+                       ("./missing.json?source=https://example.org", False), ("./a.json#b", False),
+                       ("#", True), ("?source=https://example.org#frag", False)):
         if is_remote(href) != want:
             errors.append(f"selftest: is_remote({href!r}) is not {want}")
 
