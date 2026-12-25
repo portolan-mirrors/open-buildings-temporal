@@ -1,0 +1,40 @@
+name: Docs check
+
+# Every week, whether or not the sync rebuilt anything: run every documented
+# query, claim check and Python recipe in catalog/**/*.md against the
+# published bucket, and run rashid on the published catalog. On demand too.
+
+on:
+  schedule:
+    - cron: "17 6 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the checkers
+        run: python -m pip install -r requirements.txt 'rashid>=0.5.2,<0.6.0'
+
+      - name: Documented queries, claim checks and recipes, live bucket
+        env:
+          CI_LIGHT: "1"
+          OBT_QUERY_REMOTE: "1"
+        run: |
+          python3 tests/test_queries.py
+          python3 tests/test_recipes.py
+
+      - name: rashid on the published catalog
+        run: rashid check https://data.source.coop/portolan-mirrors/open-buildings-temporal/catalog.json --no-data

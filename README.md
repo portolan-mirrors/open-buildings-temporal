@@ -1,5 +1,7 @@
 # Google Open Buildings 2.5D Temporal: a Portolan catalog
 
+[Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/open-buildings-temporal/catalog.json) · [Source repository](https://github.com/portolan-mirrors/open-buildings-temporal) · [Report a problem](https://github.com/portolan-mirrors/open-buildings-temporal/issues) · [Hosting repository](https://source.coop/portolan-mirrors/open-buildings-temporal)
+
 The git-backed [Portolan](https://www.portolan-sdi.org/) catalog of Google Research's
 [Open Buildings 2.5D Temporal Dataset](https://sites.research.google/gr/open-buildings/temporal/):
 annual rasters of building presence, height and fractional counts, 2016 to 2023, over Africa, South
@@ -24,6 +26,7 @@ GeoTIFF in place** and copies none. It hosts, on Source Cooperative:
 | Partition items as STAC-GeoParquet | `<collection>/items.parquet` | tens of kB each |
 | Overview COG, buildings per km² at about 1.2 km | `<collection>/overview.tif` | about 16 MB each |
 | Change COG against 2016 | `<collection>/change.tif` | 6 to 9 MB each |
+| Built-volume COG (mean height over all ground) | `<collection>/volume.tif` | a few MB each |
 | STAC JSON, READMEs, agent guides, styles, thumbnails | everything under `catalog/` | 8 MB |
 
 **The GeoTIFFs are not strict COGs.** They are tiled and carry internal overviews, but
@@ -151,6 +154,10 @@ metadata that no longer names them.
    commit is retried with the same due years the next week. A failure after the commit (in the
    verify job), or a year forced by hand, is not retried by itself: rerun `Sync` with
    `force_years`.
+
+Separately, `.github/workflows/docs-check.yml` runs every Wednesday whether or not anything was
+rebuilt: every documented query, claim check and recipe against the bucket, and rashid on the
+published catalog.
 
 The weekly cadence fits a frozen release. Google uploaded v1 on 2024-10-31 and has not changed it
 since. The job re-enables itself each week so GitHub's 60-day inactivity rule cannot switch the
