@@ -119,7 +119,24 @@ def load_config(path: Path = CONFIG) -> dict[str, str]:
     missing = {"write_prefix", "public_base", "publish_dir"} - config.keys()
     if missing:
         sys.exit(f"{path.name} is missing: {', '.join(sorted(missing))}")
+    publish_root(config, path.parent)  # fail early on an unsafe publish_dir
     return config
+
+
+def publish_root(config: dict[str, str], root: Path = ROOT) -> Path:
+    """The published directory, which must be a strict subdirectory of the repository.
+
+    An empty, absolute or escaping value would widen the walk to the whole
+    repository or beyond, so it is refused rather than resolved.
+    """
+    value = config.get("publish_dir", "")
+    if not value or Path(value).is_absolute():
+        sys.exit(f"publish_dir must be a relative subdirectory of the repository, got {value!r}")
+    base = (root / value).resolve()
+    repo = root.resolve()
+    if base == repo or repo not in base.parents:
+        sys.exit(f"publish_dir must be inside the repository and not its root, got {value!r}")
+    return base
 
 
 def split_s3_uri(uri: str) -> tuple[str, str]:
@@ -166,11 +183,14 @@ def collect_uploads(config: dict[str, str], root: Path = ROOT) -> list[Upload]:
     that makes "nothing outside the published directory is published" true.
     """
     _, prefix = split_s3_uri(config["write_prefix"])
-    base = root / config["publish_dir"]
+    base = publish_root(config, root)
     if not base.is_dir():
         sys.exit(f"publish_dir does not exist: {base}")
     uploads = []
     for path in sorted(base.rglob("*")):
+        if path.is_symlink():
+            # A link's target can sit anywhere, so its pathname proves nothing.
+            sys.exit(f"refusing to publish a symlink: {path}")
         if not path.is_file():
             continue
         rel = path.relative_to(base)
@@ -216,14 +236,12 @@ def aws_session(config: dict[str, str]):
     """
     import boto3
 
-    # In CI there is no named profile: credentials arrive as environment
-    # variables. Honour the configured profile only when it exists locally.
-    import os
-    profile = config.get("profile") or None
-    if os.environ.get("AWS_ACCESS_KEY_ID"):
-        profile = None
+    # The profile carries the Source Cooperative proxy endpoint, so it is
+    # used whenever the config names one. CI deletes the profile line and
+    # points write_prefix at the bucket itself, and boto3 then takes the
+    # role credentials from the environment.
     return boto3.Session(
-        profile_name=profile,
+        profile_name=config.get("profile") or None,
         region_name=config.get("region") or None,
     )
 

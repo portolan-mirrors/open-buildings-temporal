@@ -136,6 +136,10 @@ def collect_data_uploads(
     base = data_root(config, root)
     rels = []
     for path in base.rglob("*"):
+        if path.is_symlink():
+            # A link's target can sit anywhere, so its pathname proves nothing.
+            # The sync's changed-file tree uses hard links, which are files.
+            sys.exit(f"refusing to upload a symlink: {path}")
         if not path.is_file():
             continue
         rel = path.relative_to(base)

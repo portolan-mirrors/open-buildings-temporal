@@ -101,6 +101,31 @@ with tempfile.TemporaryDirectory() as tmp:
         "keys are wrong when write_prefix names no prefix",
     )
 
+# --- an unsafe publish_dir or a symlink never widens the walk ------------
+for bad in ("", ".", "..", "/etc", "catalog/../.."):
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        write(root / "catalog/catalog.json")
+        write(root / "tools/publish.py")
+        try:
+            collect_uploads({"write_prefix": "s3://b/p", "public_base": "https://x/p",
+                             "publish_dir": bad}, root)
+            check(False, f"publish_dir {bad!r} was accepted")
+        except SystemExit:
+            pass
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    write(root / "catalog/catalog.json")
+    secret = write(root / "tools/publish.py", "secret")
+    (root / "catalog/notes.txt").symlink_to(secret)
+    try:
+        collect_uploads({"write_prefix": "s3://b/p", "public_base": "https://x/p",
+                         "publish_dir": "catalog"}, root)
+        check(False, "a symlink out of the tree was published")
+    except SystemExit:
+        pass
+
 # --- split_s3_uri ------------------------------------------------------
 check(split_s3_uri("s3://b/a/c") == ("b", "a/c"), "plain uri")
 check(split_s3_uri("s3://b/a/c/") == ("b", "a/c"), "trailing slash")
@@ -238,8 +263,7 @@ else:
         )
         os.environ["AWS_CONFIG_FILE"] = str(conf)
         os.environ.pop("AWS_PROFILE", None)
-        # Ambient keys would make aws_session drop the profile; the checks
-        # below are about the profile, so keep the caller's keys aside.
+        # Keep the caller's keys aside while the profile checks run.
         saved = os.environ.pop("AWS_ACCESS_KEY_ID", None)
 
         named = aws_session({"profile": "a-profile", "region": "us-west-2"})
@@ -258,10 +282,11 @@ else:
         empty = aws_session({"profile": "", "region": ""})
         check(empty.profile_name == "default", "an empty profile is no profile")
 
-        # In CI the assumed role arrives as environment keys, and they win.
+        # Exported keys do not drop a configured profile: the profile carries
+        # the proxy endpoint. CI removes the profile line instead.
         os.environ["AWS_ACCESS_KEY_ID"] = "AKIAEXAMPLE"
         env = aws_session({"profile": "a-profile", "region": "us-west-2"})
-        check(env.profile_name == "default", "environment keys win over the profile")
+        check(env.profile_name == "a-profile", "exported keys keep the configured profile")
         if saved is None:
             os.environ.pop("AWS_ACCESS_KEY_ID")
         else:

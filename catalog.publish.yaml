@@ -14,8 +14,10 @@ public_base: https://data.source.coop/portolan-mirrors/open-buildings-temporal
 region: us-west-2
 
 # A profile in ~/.aws/config with `credential_process = source-coop creds`
-# and `endpoint_url = https://data.source.coop`. Publishing is by hand; see
-# the "Publishing" section of AGENTS.md.
+# and `endpoint_url = https://data.source.coop`, for publishing by hand (see
+# "Publish by hand" in README.md). The sync workflow deletes this line and
+# rewrites write_prefix to the bucket behind Source Cooperative, which it
+# reaches with the org-wide OIDC role.
 profile: source-coop-proxy
 
 publish_dir: catalog

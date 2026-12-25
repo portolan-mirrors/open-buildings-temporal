@@ -14,6 +14,7 @@ No network, no AWS, no credentials.
 Run: python3 tests/test_upload_data.py
 """
 import io
+import os
 import pathlib
 import sys
 import tempfile
@@ -203,6 +204,23 @@ with tempfile.TemporaryDirectory() as tmp:
         "EXAMPLE-BUCKET" in out.getvalue(),
         "the guard names the sentinel it found",
     )
+
+# A staged symlink is refused; a hard link (the sync's changed tree) is a file.
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    real = write(root / "outside/secret.txt", "secret")
+    staged = root / "staging/roads/part-0.parquet"
+    write(staged)
+    config = {"write_prefix": "s3://b/p", "public_base": "https://x/p",
+              "publish_dir": "catalog", "data_dir": str(root / "staging")}
+    os.link(staged, root / "staging/roads/part-1.parquet")
+    check(len(collect_data_uploads(config, root)) == 2, "a hard-linked file uploads")
+    (root / "staging/roads/part-2.parquet").symlink_to(real)
+    try:
+        collect_data_uploads(config, root)
+        check(False, "a staged symlink was accepted")
+    except SystemExit:
+        pass
 
 if errors:
     print("\n".join(f"error  {e}" for e in errors))
