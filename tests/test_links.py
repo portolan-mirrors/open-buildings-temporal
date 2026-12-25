@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import posixpath
 import sys
 from pathlib import Path
 
@@ -27,23 +28,19 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
 from publish import is_publishable, load_config  # noqa: E402
+from upload_data import is_data_publishable  # noqa: E402
 
 config = load_config()
 BASE = ROOT / config["publish_dir"]
 # Data files are staged here, at the same relative paths they publish to.
 _data = os.environ.get("OBT_DATA_DIR") or config.get("data_dir")
-DATA = (ROOT / _data).resolve() if _data else None
+# Not resolved: a symlinked staging root must stay visible to the check.
+DATA = Path(os.path.abspath(ROOT / _data)) if _data else None
 
 errors: list[str] = []
 skipped = 0
 
 CI_LIGHT = os.environ.get("CI_LIGHT") == "1"
-# The exemption reads the suffix and nothing else. A directory rule or a path
-# prefix rule widens on its own as the catalog grows. This tuple does not.
-DATA_SUFFIXES = (
-    ".parquet", ".pmtiles", ".tif", ".tiff", ".copc.laz", ".laz", ".gpkg",
-    ".zarr", ".geojsonl", ".shp", ".zip",
-)
 
 
 def is_remote(href: str) -> bool:
@@ -73,28 +70,82 @@ def stac_documents() -> list[Path]:
 def resolve(path: Path, href: str, staged_ok: bool) -> str | None:
     """None when href names a published file; otherwise the reason it does not.
 
-    The target must sit inside the published tree and be a file the publisher
-    uploads (no dotfiles). A data file that is not in git may instead be
-    staged at the same relative path under data_dir.
+    The href is joined lexically to the document's key in the published
+    namespace, so it may not climb above the root even to re-enter a
+    directory of the same name. The target must then be a regular file the
+    publisher uploads (no dotfiles, no symlinks). A data file that is not in
+    git may instead be staged at the same relative path under data_dir, as a
+    regular file the data uploader accepts. Under CI_LIGHT a staged path that
+    does not exist at all is skipped; anything else there is an error.
     """
-    base = BASE.resolve()
-    target = (path.parent / href).resolve()
-    if target != base and base not in target.parents:
+    doc_key = path.relative_to(BASE).as_posix()
+    key = posixpath.normpath(posixpath.join(posixpath.dirname(doc_key), href.split("#")[0]))
+    if key == ".." or key.startswith("../") or posixpath.isabs(key):
         return "points outside the published tree"
-    rel = target.relative_to(base)
+    rel = Path(key)
     if not is_publishable(rel):
         return "points at a file the publisher skips"
+    target = BASE / rel
+    if target.is_symlink():
+        return "is a symlink, which the publisher refuses"
     if target.is_file():
         return None
-    if staged_ok and href.lower().endswith(DATA_SUFFIXES):
-        if DATA is not None and (DATA / rel).is_file():
-            return None
-        if CI_LIGHT:
-            return "skip"  # contained and publishable; the bytes are not here
-        return "is neither in the tree nor staged in data_dir"
-    return "is not a file in the tree"
+    if not staged_ok or not is_data_publishable(rel):
+        return "is not a file in the tree"
+    if DATA is None:
+        return "skip" if CI_LIGHT else "is not in the tree, and no data_dir is configured"
+    staged = DATA
+    for part in ("", *rel.parts):
+        staged = staged / part if part else staged
+        if staged.is_symlink():
+            return "is staged through a symlink, which the uploader refuses"
+    if staged.is_file():
+        return None
+    if staged.exists():
+        return "is staged as something other than a regular file"
+    if CI_LIGHT:
+        return "skip"  # contained and uploadable; the bytes are not here
+    return "is neither in the tree nor staged in data_dir"
 
 
+def selftest() -> None:
+    """resolve() on a fixture tree: each rule the docstring states."""
+    import tempfile
+    global BASE, DATA, CI_LIGHT
+    saved = BASE, DATA, CI_LIGHT
+    with tempfile.TemporaryDirectory() as tmp:
+        t = Path(tmp)
+        BASE, DATA = t / "catalog", t / "staging"
+        for f in ("catalog/c/collection.json", "catalog/README.md", "catalog/.hidden/x.json",
+                  "staging/c/items.parquet", "staging/c/archive.zip", "outside/x.tif"):
+            (t / f).parent.mkdir(parents=True, exist_ok=True)
+            (t / f).write_text("x")
+        (t / "staging/c/link.tif").symlink_to(t / "outside/x.tif")
+        (t / "staging/c/dir.tif").mkdir()
+        doc = BASE / "c/collection.json"
+        cases = [
+            (False, "../README.md", None),
+            (False, "../../catalog/README.md", "outside"),
+            (False, "../.hidden/x.json", "skips"),
+            (True, "./items.parquet", None),
+            (True, "./archive.zip", "not a file in the tree"),
+            (True, "./link.tif", "symlink"),
+            (True, "./dir.tif", "other than a regular file"),
+            (True, "./missing.tif", "neither"),
+            (False, "./missing.tif", "not a file in the tree"),
+        ]
+        for light in (False, True):
+            CI_LIGHT = light
+            for staged_ok, href, want in cases:
+                if light and href == "./missing.tif" and staged_ok:
+                    want = "skip"
+                got = resolve(doc, href, staged_ok)
+                if (got is None) != (want is None) or (want and want not in (got or "")):
+                    errors.append(f"selftest (CI_LIGHT={light}): {href} gave {got!r}, wanted {want!r}")
+    BASE, DATA, CI_LIGHT = saved
+
+
+selftest()
 documents = stac_documents()
 checked = 0
 
@@ -109,7 +160,8 @@ for path in documents:
         # A rel:pmtiles link points at the same archive as the PMTiles asset,
         # so it may be staged like data. No other link may: structural links
         # must resolve inside the tree.
-        why = resolve(path, href, staged_ok=link.get("rel") == "pmtiles")
+        why = resolve(path, href, staged_ok=link.get("rel") == "pmtiles"
+                      and href.lower().endswith(".pmtiles"))
         if why == "skip":
             skipped += 1
             continue
