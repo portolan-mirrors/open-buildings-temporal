@@ -18,6 +18,7 @@ one that is staged is still checked.
 Run: python3 tests/test_items_parquet.py
 """
 import json
+from collections import Counter
 import os
 import sys
 from pathlib import Path
@@ -99,9 +100,10 @@ for path in sorted(BASE.rglob("collection.json")):
         elif ipath.exists():
             import pyarrow.parquet as pq
             names = pq.read_schema(ipath).names
-            if sorted(declared) != sorted(names):
-                errors.append(f"{where}: items table:columns {sorted(set(declared) ^ set(names))} "
-                              "differ from the file's columns")
+            want, have = Counter(names), Counter(declared)
+            if want != have:
+                errors.append(f"{where}: items table:columns missing {sorted((want - have).elements())}, "
+                              f"extra or repeated {sorted((have - want).elements())}")
     for ip in items:
         item = json.loads(ip.read_text())
         data = item.get("assets", {}).get("data", {})

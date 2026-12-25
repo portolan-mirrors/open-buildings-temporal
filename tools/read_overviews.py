@@ -106,7 +106,7 @@ async def run_manifest(session, sem, paths, generations, level):
     return await asyncio.gather(*(one(p, g) for p, g in zip(paths, generations)))
 
 
-async def main_async(args):
+async def main_async(args, session=None):
     t = pq.read_table(args.tiles, columns=["path", "manifest", "year", "generation"]).to_pandas()
     if args.years:
         t = t[t.year.isin([int(y) for y in args.years.split(",")])]
@@ -114,25 +114,32 @@ async def main_async(args):
         t = t[t.manifest.isin(args.manifests.split(","))]
     os.makedirs(args.out, exist_ok=True)
     sem = asyncio.Semaphore(args.concurrency)
-    timeout = aiohttp.ClientTimeout(total=120)
-    conn = aiohttp.TCPConnector(limit=args.concurrency, ttl_dns_cache=300)
     groups = list(t.groupby("manifest", sort=True))
     if args.reverse:  # a second worker can start from the other end
         groups.reverse()
-    async with aiohttp.ClientSession(timeout=timeout, connector=conn) as session:
-        for i, (man, g) in enumerate(groups):
-            fp = overview_fingerprint(g.path, g.generation, args.level)
-            dest = array_path(args.out, man, fp)
-            if os.path.exists(dest):
-                prune(args.out, man, dest)  # also finishes a cleanup an interruption cut short
-                continue
-            arrs = await run_manifest(session, sem, list(g.path), list(g.generation), args.level)
-            if not os.path.exists(dest):  # else the other worker finished it meanwhile
-                tmp = os.path.join(args.out, f"{man}.{os.getpid()}.tmp.npy")
-                np.save(tmp, np.stack(arrs))
-                os.replace(tmp, dest)
-                print(f"[{i + 1}/{len(groups)}] {man} {len(arrs)} tiles", flush=True)
-            prune(args.out, man, dest)
+    if session is None:
+        timeout = aiohttp.ClientTimeout(total=120)
+        conn = aiohttp.TCPConnector(limit=args.concurrency, ttl_dns_cache=300)
+        async with aiohttp.ClientSession(timeout=timeout, connector=conn) as session:
+            await run_groups(args, session, sem, groups)
+    else:  # a test's stand-in
+        await run_groups(args, session, sem, groups)
+
+
+async def run_groups(args, session, sem, groups):
+    for i, (man, g) in enumerate(groups):
+        fp = overview_fingerprint(g.path, g.generation, args.level)
+        dest = array_path(args.out, man, fp)
+        if os.path.exists(dest):
+            prune(args.out, man, dest)  # also finishes a cleanup an interruption cut short
+            continue
+        arrs = await run_manifest(session, sem, list(g.path), list(g.generation), args.level)
+        if not os.path.exists(dest):  # else the other worker finished it meanwhile
+            tmp = os.path.join(args.out, f"{man}.{os.getpid()}.tmp.npy")
+            np.save(tmp, np.stack(arrs))
+            os.replace(tmp, dest)
+            print(f"[{i + 1}/{len(groups)}] {man} {len(arrs)} tiles", flush=True)
+        prune(args.out, man, dest)
 
 
 def main():

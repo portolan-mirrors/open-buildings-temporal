@@ -140,6 +140,32 @@ with tempfile.TemporaryDirectory() as tmp:
     check(f"prune keeps only what it must: {left}",
           left == sorted([keep, "m1.backup.npy", "m10." + "c" * 64 + ".npy", "m1.123.tmp.npy"]))
 
+# main_async on a cache hit: the stale files go, the hit stays, nothing downloads.
+import asyncio  # noqa: E402
+import types  # noqa: E402
+import pandas as pd  # noqa: E402
+with tempfile.TemporaryDirectory() as tmp:
+    out = Path(tmp) / "ov"
+    out.mkdir()
+    tiles = Path(tmp) / "tiles.parquet"
+    pd.DataFrame({"path": ["v1/geotiffs/d/a.tif"], "manifest": ["m1"], "year": [2019],
+                  "generation": [7]}).to_parquet(tiles)
+    fp = read_overviews.overview_fingerprint(["v1/geotiffs/d/a.tif"], [7], 4)
+    hit = Path(read_overviews.array_path(str(out), "m1", fp))
+    hit.write_bytes(b"cached")
+    for n in ("m1." + "b" * 64 + ".npy", "m1.npy", "m1.done"):
+        (out / n).write_text("stale")
+
+    class NoNetwork:
+        def get(self, *a, **k):
+            raise AssertionError("a cache hit downloaded a tile")
+
+    args = types.SimpleNamespace(tiles=str(tiles), out=str(out), level=4, years="", manifests="",
+                                 concurrency=1, reverse=False)
+    asyncio.run(read_overviews.main_async(args, session=NoNetwork()))
+    left = sorted(p.name for p in out.iterdir())
+    check(f"cache hit prunes stale files: {left}", left == [hit.name] and hit.read_bytes() == b"cached")
+
 # visual(): each COG reads the right band of the right year, on its ramp.
 with tempfile.TemporaryDirectory() as tmp:
     from rasterio.transform import Affine
@@ -157,7 +183,7 @@ with tempfile.TemporaryDirectory() as tmp:
                            count=3, dtype="float32", crs="EPSG:3857", transform=tr, nodata=np.nan) as dst:
             dst.write(bands)
 
-    per = make_overview.PIXELS_PER_KM2
+    per = 4_000_000  # 0.5 m pixels in a km², stated here independently of the module
     # 2019 pixels: [no data, low, mid, high]
     float_tif(2019, [np.nan, 0.1 / per, 60 / per, 4000 / per], [np.nan, 0.001, 0.3, 5.0])
     float_tif(2016, [np.nan, 0.1 / per, 0.0, 4000 / per], [np.nan, 0.0, 0.0, 0.0])
