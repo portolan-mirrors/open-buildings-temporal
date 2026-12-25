@@ -1,7 +1,7 @@
-"""The building-density colour ramp, shared by the overview and its style docs.
+"""The colour ramps of the overview COGs, shared by tools/make_overview.py and the style docs.
 
-Breaks are buildings per km^2 (lower bound of each class). Below the first
-break a pixel is transparent: the model found next to no buildings there.
+Each ramp lists the lower bound of each class. Below the first break a pixel
+is transparent.
 """
 
 import numpy as np
@@ -28,6 +28,18 @@ def colorize(values, ramp):
             out[i][m] = rgb[i]
         out[3][m] = 255
     return out
+
+# Mean building height over all ground (m), which is built volume per m^2 of
+# ground (m^3/m^2): building_height is 0 off buildings. Sequential, purple.
+VOLUME_RAMP = (
+    (0.01, (237, 248, 251)),
+    (0.05, (191, 211, 230)),
+    (0.2, (158, 188, 218)),
+    (0.5, (140, 150, 198)),
+    (1, (136, 86, 167)),
+    (3, (129, 15, 124)),
+)
+
 
 # Change in the summed fractional count per km^2 between two years.
 # (lower bound, RGB); the band between -10 and +10 is transparent.

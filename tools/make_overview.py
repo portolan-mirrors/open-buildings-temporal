@@ -19,12 +19,13 @@ year to grow the grid. Each manifest's overview array is the one stored under
 the fingerprint of its tiles in TILES.parquet (tools/read_overviews.py), or
 the build fails.
 
-`visual` writes two 8-bit RGBA COGs to PUBLISH_DIR/<collection>/:
+`visual` writes three 8-bit RGBA COGs to PUBLISH_DIR/<collection>/:
 overview.tif, the fractional count summed per km^2 (the mean over the pixel
 times 4,000,000 half-metre pixels per km^2) on a fixed sequential ramp, and
 change.tif, that sum minus the 2016 sum on a diverging ramp. The 2016
 collection's change.tif is the 2023 sum minus the 2016 sum, the same map as
-2023's. Alpha is 0 where there is
+2023's. volume.tif is the building_height mean over the pixel (height is 0 off
+buildings, so it is built volume per m^2 of ground) on a sequential ramp. Alpha is 0 where there is
 no data, below the first break, or (change) where the change is small.
 """
 
@@ -43,7 +44,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import BANDS, collection_id  # noqa: E402
 from read_overviews import array_path  # noqa: E402
 from tiff_overview import overview_fingerprint  # noqa: E402
-from ramp import CHANGE_RAMP, DENSITY_RAMP, colorize, colorize_change  # noqa: E402
+from ramp import CHANGE_RAMP, DENSITY_RAMP, VOLUME_RAMP, colorize, colorize_change  # noqa: E402
 
 HALF = 20037508.342789244
 ZOOM = 7
@@ -189,9 +190,14 @@ def comparison_year(year):
     return 2023 if year == 2016 else 2016
 
 
-def read_density(build, year):
+def read_band(build, year, band):
     with rasterio.open(os.path.join(build, "overview-float", f"{year}.tif")) as src:
-        return src.read(1) * PIXELS_PER_KM2, src.transform, src.width, src.height
+        return src.read(band), src.transform
+
+
+def read_density(build, year):
+    count, transform = read_band(build, year, 1)
+    return count * PIXELS_PER_KM2, transform
 
 
 def write_rgba(dest, rgba, transform):
@@ -207,8 +213,8 @@ def write_rgba(dest, rgba, transform):
 
 def visual(build, year, publish):
     year = int(year)
-    density, transform, _, _ = read_density(build, year)
-    other, transform2, _, _ = read_density(build, comparison_year(year))
+    density, transform = read_density(build, year)
+    other, transform2 = read_density(build, comparison_year(year))
     if transform != transform2:
         raise SystemExit("the two years are on different grids; rerun `float` for both")
     coll = collection_id(year)
@@ -216,6 +222,8 @@ def visual(build, year, publish):
     write_rgba(os.path.join(publish, coll, "overview.tif"), colorize(density, DENSITY_RAMP), transform)
     change = density - other if year != 2016 else other - density
     write_rgba(os.path.join(publish, coll, "change.tif"), colorize_change(change, CHANGE_RAMP), transform)
+    height, _ = read_band(build, year, 2)  # mean over every pixel, 0 off buildings
+    write_rgba(os.path.join(publish, coll, "volume.tif"), colorize(height, VOLUME_RAMP), transform)
     v = density[np.isfinite(density)]
     print(f"{year}: density p50/p90/p99/max {np.percentile(v, 50):.1f}/{np.percentile(v, 90):.1f}/"
           f"{np.percentile(v, 99):.1f}/{v.max():.1f}", flush=True)

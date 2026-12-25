@@ -36,7 +36,7 @@ from common import YEARS, collection_id  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATS = os.path.join(HERE, "stats.json")
-OVERVIEWS = ("overview.tif", "change.tif")
+OVERVIEWS = ("overview.tif", "change.tif", "volume.tif")
 
 
 def sha256_multihash(path):

@@ -156,7 +156,7 @@ def collect_changed(data, changed, due, redraw):
             year = int(parts[0].rsplit("-", 1)[1])
             wanted = (parts[1:] == ["items.parquet"]) or \
                 (year in due and parts[1] == "index" and name == "items.parquet") or \
-                (year in redraw and parts[1:] in (["overview.tif"], ["change.tif"]))
+                (year in redraw and parts[1:] in (["overview.tif"], ["change.tif"], ["volume.tif"]))
             if wanted:
                 dst = os.path.join(changed, rel)
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
