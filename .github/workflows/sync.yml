@@ -63,19 +63,23 @@ jobs:
           python3 tools/sync.py "${args[@]}"
 
       # A new folder in the bucket may be a new release. A person decides
-      # whether to mirror it, so the job only reports it, once.
+      # whether to mirror it, so the job only reports it. The issue title
+      # carries a hash of the notice text: each distinct notice opens one
+      # issue, once, and closing it acknowledges that notice for good.
       - name: Report a possible new release
         if: steps.probe.outputs.notice != ''
         env:
           GH_TOKEN: ${{ github.token }}
           NOTICE: ${{ steps.probe.outputs.notice }}
+          KEY: ${{ steps.probe.outputs.notice_key }}
         run: |
-          n=$(gh issue list --repo "${{ github.repository }}" --state open --label upstream-notice \
-                --json number --jq '.[0].number')
-          if [ -z "$n" ]; then
+          title="Upstream change to review [$KEY]"
+          seen=$(gh issue list --repo "${{ github.repository }}" --state all --label upstream-notice \
+                   --limit 200 --json title --jq "map(select(.title == \"$title\")) | length")
+          if [ "$seen" = "0" ]; then
             gh label create upstream-notice --repo "${{ github.repository }}" --force --color 0E8A16
             gh issue create --repo "${{ github.repository }}" --label upstream-notice \
-              --title "Upstream change to review" --body "$NOTICE"
+              --title "$title" --body "$NOTICE"
           fi
 
       # GitHub disables a schedule after 60 days with no repository activity,
@@ -87,9 +91,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow enable sync.yml --repo "${{ github.repository }}"
 
+  # Publishing writes the one production prefix, so only main publishes.
   rebuild:
     needs: probe
-    if: needs.probe.outputs.changed == 'probe'
+    if: needs.probe.outputs.changed == 'probe' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 340
     permissions:
@@ -140,14 +145,17 @@ jobs:
 
       # Only what this run rebuilt (tools/sync.py's hard-linked tree), with
       # --force: a rebuilt partition can keep its size, and the uploader
-      # skips a multipart object of unchanged size. Data before metadata.
-      - name: Upload the rebuilt data, then the metadata
+      # skips a multipart object of unchanged size. Data before metadata;
+      # partitions a year lost are deleted last, once no document names them.
+      - name: Upload the rebuilt data, publish the metadata, remove lost partitions
         if: steps.sync.outputs.changed == 'true'
         env:
           CHANGED_DIR: ${{ steps.sync.outputs.changed_dir }}
+          REMOVED: ${{ steps.sync.outputs.removed_list }}
         run: |
           python3 tools/upload_data.py --confirm --force --data-dir "$CHANGED_DIR"
           python3 tools/publish.py --confirm
+          python3 tools/remove_data.py "$REMOVED" --confirm
 
       # Straight after the publish, so a later failure cannot lose the
       # metadata that now matches the bucket.
@@ -170,6 +178,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
 
       # The artifact is the whole regenerated catalog/, so clearing the
       # checkout's copy first lets a removed partition leave git too.
@@ -187,7 +197,7 @@ jobs:
           git add -A catalog tools/stats.json tools/upstream.json
           git diff --cached --quiet && exit 0
           git commit -m "chore(sync): update from Google's bucket (run ${{ github.run_id }})"
-          git push
+          git push origin HEAD:main
 
   # After the commit, so a failed check here leaves git matching the bucket.
   verify:

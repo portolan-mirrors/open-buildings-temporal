@@ -2,7 +2,6 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
 
 permissions:
@@ -32,10 +31,12 @@ jobs:
       - name: Lint the tooling
         run: pyflakes tools/*.py tests/*.py
 
-      # CI_LIGHT exempts asset hrefs with a data suffix from the link check,
-      # because the checkout holds the metadata and not the bytes, and skips
-      # the queries against the bucket. Every structural link still resolves.
+      # CI_LIGHT exempts data hrefs whose bytes are not in the checkout, after
+      # the containment check. Every structural link still resolves.
+      # OBT_QUERY_REMOTE runs every documented query, claim check and recipe
+      # against the published bucket (anonymous reads).
       - name: Catalog gates
         env:
           CI_LIGHT: "1"
+          OBT_QUERY_REMOTE: "1"
         run: python3 tests/run_all.py

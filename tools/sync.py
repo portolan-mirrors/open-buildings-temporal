@@ -14,14 +14,23 @@ usage: sync.py [--probe-only] [--dry-run] [--force-years 2016,...] [--work DIR]
    the tile table and every partition of the year, read each GeoTIFF's 13 px
    overview, and rebuild the overview COGs. A year whose change COG compares
    against a rebuilt year is redrawn too. Then refresh tools/stats.json,
-   tools/upstream.json, the thumbnails and the catalog, and run the gates.
+   the thumbnails and the catalog, and run the gates on the rebuilt files.
+   Only then is the new probe written to tools/upstream.json, so a failed
+   run is retried with the same due years.
 5. Hard-link every rebuilt data file into WORK/changed, the only data the
-   workflow uploads (GitHub output `changed_dir`).
+   workflow uploads (GitHub output `changed_dir`), and list the partitions a
+   due year no longer has in WORK/removed.txt (`removed_list`), which the
+   workflow deletes after publishing the metadata that drops them.
 
-GitHub outputs: changed = false | probe | true, changed_dir, notice.
+The overview cache in WORK/ov13 is keyed by each manifest's tile paths and
+generations, so a reused work directory never serves stale pixels.
+
+GitHub outputs: changed = false | probe | true, changed_dir, removed_list,
+notice, notice_key (a short hash of the notice text).
 """
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -35,6 +44,8 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import upstream  # noqa: E402
 from common import BUCKET_HTTPS, YEARS, collection_id  # noqa: E402
+
+STATS = os.path.join(HERE, "stats.json")
 
 PY = sys.executable
 
@@ -116,8 +127,52 @@ def years_to_mosaic(redraw):
     return sorted(need)
 
 
+def collect_changed(data, changed, due, redraw):
+    """Hard-link the files this run rebuilt from DATA into CHANGED.
+
+    The upload set: every partition of a due year, the overview and change
+    COGs of a redrawn year, and every year's partition-item table
+    (make_catalog rewrites them; unchanged ones are byte-identical, so
+    re-uploading them is harmless and small). Returns the relative paths.
+    """
+    shutil.rmtree(changed, ignore_errors=True)
+    out = []
+    for root, _, files in os.walk(data):
+        for name in files:
+            src = os.path.join(root, name)
+            rel = os.path.relpath(src, data)
+            parts = rel.split(os.sep)
+            if len(parts) < 2:
+                continue
+            year = int(parts[0].rsplit("-", 1)[1])
+            wanted = (parts[1:] == ["items.parquet"]) or \
+                (year in due and parts[1] == "index" and name == "items.parquet") or \
+                (year in redraw and parts[1:] in (["overview.tif"], ["change.tif"]))
+            if wanted:
+                dst = os.path.join(changed, rel)
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                os.link(src, dst)
+                out.append(rel)
+    return sorted(out)
+
+
+def removed_partitions(before, after, due):
+    """Data keys of partitions of due years that the rebuild no longer has."""
+    gone = []
+    for key in sorted(set(before) - set(after)):
+        year, cell = key.split("/")
+        if int(year) in due:
+            gone.append(f"{collection_id(int(year))}/index/s2_cell={cell}/items.parquet")
+    return gone
+
+
 def rebuild(due, state, work):
-    """Rebuild the due years in WORK. Returns the changed-file directory."""
+    """Rebuild the due years in WORK.
+
+    Returns (changed-file directory, removed-keys file). tools/upstream.json
+    is not touched: main() promotes the new probe only after the gates pass,
+    so a failed run is retried with the same due years.
+    """
     data = os.path.join(work, "publish")
     build = os.path.join(work, "build")
     mdir = os.path.join(work, "manifests")
@@ -149,38 +204,30 @@ def rebuild(due, state, work):
         shutil.rmtree(os.path.join(build, "partitions", collection_id(y)), ignore_errors=True)
     workers = str(max(2, os.cpu_count() or 2))
     run(PY, os.path.join(HERE, "build_index.py"), tiles, data, build, "--years", years_arg, "--workers", workers)
+    # The overview cache is keyed by each manifest's tile paths and
+    # generations, so a reused work directory never serves stale pixels.
     ov = os.path.join(work, "ov13")
     for y in mosaic:
         run(PY, os.path.join(HERE, "read_overviews.py"), tiles, ov, "--years", str(y), "--concurrency", "96")
         run(PY, os.path.join(HERE, "make_overview.py"), "float", tiles, ov, str(y), build)
     for y in redraw:
         run(PY, os.path.join(HERE, "make_overview.py"), "visual", build, str(y), data)
+    before = json.load(open(STATS))["partitions"]
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     run(PY, os.path.join(HERE, "update_stats.py"), build, data, "--years", years_arg,
         "--overview-years", ",".join(str(y) for y in redraw), "--updated", now)
+    after = json.load(open(STATS))["partitions"]
     # The thumbnail keeps its previous image when the render fails.
     run(PY, os.path.join(HERE, "render_thumbnail.py"), data, "--years", ",".join(str(y) for y in redraw))
-    upstream.write(state)
-    run(PY, os.path.join(HERE, "make_catalog.py"), "--data-dir", data)
-    # The hard-linked upload set: rebuilt partitions, redrawn COGs, and every
-    # year's partition-item table (make_catalog rewrites them; unchanged ones
-    # are byte-identical, so re-uploading them is harmless and small).
+    candidate = os.path.join(work, "upstream.json")
+    upstream.write(state, candidate)
+    run(PY, os.path.join(HERE, "make_catalog.py"), "--data-dir", data, "--upstream", candidate)
     changed = os.path.join(work, "changed")
-    shutil.rmtree(changed, ignore_errors=True)
-    for root, _, files in os.walk(data):
-        for name in files:
-            src = os.path.join(root, name)
-            rel = os.path.relpath(src, data)
-            coll = rel.split(os.sep)[0]
-            year = int(coll.rsplit("-", 1)[1])
-            wanted = (name == "items.parquet" and os.sep + "index" + os.sep not in os.sep + rel) or \
-                (year in due and rel.startswith(os.path.join(coll, "index") + os.sep)) or \
-                (year in redraw and name in ("overview.tif", "change.tif"))
-            if wanted:
-                dst = os.path.join(changed, rel)
-                os.makedirs(os.path.dirname(dst), exist_ok=True)
-                os.link(src, dst)
-    return changed
+    collect_changed(data, changed, due, redraw)
+    removed = os.path.join(work, "removed.txt")
+    with open(removed, "w") as f:
+        f.writelines(k + "\n" for k in removed_partitions(before, after, due))
+    return changed, removed, candidate
 
 
 def main():
@@ -203,7 +250,9 @@ def main():
         print(f"manifest {n}: {what}")
     for n in notices:
         print(f"NOTICE: {n}")
-    output("notice", " ".join(notices).replace("\n", " "))
+    text = " ".join(notices).replace("\n", " ")
+    output("notice", text)
+    output("notice_key", hashlib.sha256(text.encode()).hexdigest()[:12] if text else "")
     print(f"due years: {due or 'none'}; overviews to redraw: {years_to_redraw(due) if due else 'none'}")
     if not due:
         output("changed", "false")
@@ -215,10 +264,16 @@ def main():
         output("changed", "false")
         print("dry run: stopping before the rebuild")
         return
-    changed = rebuild(due, new, a.work)
-    run(PY, os.path.join(ROOT, "tests", "run_all.py"), env={**os.environ, "CI_LIGHT": "1"})
+    changed, removed, candidate = rebuild(due, new, a.work)
+    # The gates check every rebuilt file in WORK/publish; only the files of
+    # untouched years, which are not here, are exempt.
+    run(PY, os.path.join(ROOT, "tests", "run_all.py"),
+        env={**os.environ, "CI_LIGHT": "1", "OBT_DATA_DIR": os.path.join(a.work, "publish")})
+    # Promote the probe only now, so a failed rebuild or gate is retried.
+    shutil.copyfile(candidate, a.state)
     output("changed", "true")
     output("changed_dir", changed)
+    output("removed_list", removed)
 
 
 if __name__ == "__main__":
