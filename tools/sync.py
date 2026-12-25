@@ -20,13 +20,17 @@ usage: sync.py [--probe-only] [--dry-run] [--force-years 2016,...] [--work DIR]
 5. Hard-link every rebuilt data file into WORK/changed, the only data the
    workflow uploads (GitHub output `changed_dir`), and list the partitions a
    due year no longer has in WORK/removed.txt (`removed_list`), which the
-   workflow deletes after publishing the metadata that drops them.
+   workflow deletes, with the generated metadata that described them, after
+   publishing the metadata that drops them.
 
 The overview cache in WORK/ov13 is keyed by each manifest's tile paths and
 generations, so a reused work directory never serves stale pixels.
 
+A failed rebuild or gate restores tools/stats.json and leaves
+tools/upstream.json alone, so a retry sees the same due years and removals.
+
 GitHub outputs: changed = false | probe | true, changed_dir, removed_list,
-notice, notice_key (a short hash of the notice text).
+notices (a JSON list of {key, text}; the key is a hash of the text).
 """
 
 import argparse
@@ -88,6 +92,10 @@ def diff(old, new):
         if y not in YEARS:
             notices.append(f"manifests for {y}, a year this catalog does not have. Review it by hand.")
     return [y for y in years if y in YEARS], notices, changes
+
+
+def notice_key(text):
+    return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
 def run(*args, **kw):
@@ -219,15 +227,26 @@ def rebuild(due, state, work):
     after = json.load(open(STATS))["partitions"]
     # The thumbnail keeps its previous image when the render fails.
     run(PY, os.path.join(HERE, "render_thumbnail.py"), data, "--years", ",".join(str(y) for y in redraw))
-    candidate = os.path.join(work, "upstream.json")
+    # A distinct file, never the recorded probe itself; main() promotes it.
+    candidate = os.path.join(work, "upstream.candidate.json")
     upstream.write(state, candidate)
+    meta_before = catalog_files()
     run(PY, os.path.join(HERE, "make_catalog.py"), "--data-dir", data, "--upstream", candidate)
     changed = os.path.join(work, "changed")
     collect_changed(data, changed, due, redraw)
+    # Lost partitions: their generated metadata first, then their data.
     removed = os.path.join(work, "removed.txt")
     with open(removed, "w") as f:
+        f.writelines(k + "\n" for k in sorted(meta_before - catalog_files()))
         f.writelines(k + "\n" for k in removed_partitions(before, after, due))
     return changed, removed, candidate
+
+
+def catalog_files():
+    """Every file under catalog/, as keys relative to it."""
+    base = os.path.join(ROOT, "catalog")
+    return {os.path.relpath(os.path.join(r, n), base).replace(os.sep, "/")
+            for r, _, files in os.walk(base) for n in files}
 
 
 def main():
@@ -238,6 +257,7 @@ def main():
     ap.add_argument("--work", default=os.path.join(ROOT, "work"))
     ap.add_argument("--state", default=upstream.UPSTREAM, help="the recorded probe to compare with")
     a = ap.parse_args()
+    a.work = os.path.abspath(a.work)  # the gates read OBT_DATA_DIR from the repository root
     old = json.load(open(a.state))
     new = upstream.probe()
     due, notices, changes = diff(old, new)
@@ -250,9 +270,8 @@ def main():
         print(f"manifest {n}: {what}")
     for n in notices:
         print(f"NOTICE: {n}")
-    text = " ".join(notices).replace("\n", " ")
-    output("notice", text)
-    output("notice_key", hashlib.sha256(text.encode()).hexdigest()[:12] if text else "")
+    # One key per notice, so each is reported (and acknowledged) on its own.
+    output("notices", json.dumps([{"key": notice_key(n), "text": n} for n in notices]))
     print(f"due years: {due or 'none'}; overviews to redraw: {years_to_redraw(due) if due else 'none'}")
     if not due:
         output("changed", "false")
@@ -264,13 +283,23 @@ def main():
         output("changed", "false")
         print("dry run: stopping before the rebuild")
         return
-    changed, removed, candidate = rebuild(due, new, a.work)
-    # The gates check every rebuilt file in WORK/publish; only the files of
-    # untouched years, which are not here, are exempt.
-    run(PY, os.path.join(ROOT, "tests", "run_all.py"),
-        env={**os.environ, "CI_LIGHT": "1", "OBT_DATA_DIR": os.path.join(a.work, "publish")})
+    # A failed rebuild or gate restores tools/stats.json, so a retry still
+    # sees the partitions the rebuild would remove.
+    with open(STATS) as f:
+        stats_before = f.read()
+    try:
+        changed, removed, candidate = rebuild(due, new, a.work)
+        # The gates check every rebuilt file in WORK/publish; only the files
+        # of untouched years, which are not here, are exempt.
+        run(PY, os.path.join(ROOT, "tests", "run_all.py"),
+            env={**os.environ, "CI_LIGHT": "1", "OBT_DATA_DIR": os.path.join(a.work, "publish")})
+    except BaseException:
+        with open(STATS + ".tmp", "w") as f:
+            f.write(stats_before)
+        os.replace(STATS + ".tmp", STATS)
+        raise
     # Promote the probe only now, so a failed rebuild or gate is retried.
-    shutil.copyfile(candidate, a.state)
+    upstream.write(new, a.state)
     output("changed", "true")
     output("changed_dir", changed)
     output("removed_list", removed)

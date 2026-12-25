@@ -10,8 +10,8 @@ name: Sync
 #          commits the regenerated metadata, tools/stats.json and
 #          tools/upstream.json.
 # verify:  runs the documented queries against the bucket.
-# report:  opens or comments on one issue when a run fails, and one issue
-#          when the probe sees a possible new release.
+# report:  opens or comments on one issue when a run fails. The probe opens
+#          one issue per possible new release.
 
 on:
   schedule:
@@ -63,24 +63,28 @@ jobs:
           python3 tools/sync.py "${args[@]}"
 
       # A new folder in the bucket may be a new release. A person decides
-      # whether to mirror it, so the job only reports it. The issue title
-      # carries a hash of the notice text: each distinct notice opens one
-      # issue, once, and closing it acknowledges that notice for good.
-      - name: Report a possible new release
-        if: steps.probe.outputs.notice != ''
+      # whether to mirror it, so the job only reports it. Each notice has its
+      # own issue, titled with a hash of its text: it is opened once, and
+      # closing it acknowledges that notice for good, whatever other notices
+      # come and go.
+      - name: Report possible new releases
+        if: steps.probe.outputs.notices != '[]' && steps.probe.outputs.notices != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          NOTICE: ${{ steps.probe.outputs.notice }}
-          KEY: ${{ steps.probe.outputs.notice_key }}
+          NOTICES: ${{ steps.probe.outputs.notices }}
+          REPO: ${{ github.repository }}
         run: |
-          title="Upstream change to review [$KEY]"
-          seen=$(gh issue list --repo "${{ github.repository }}" --state all --label upstream-notice \
-                   --limit 200 --json title --jq "map(select(.title == \"$title\")) | length")
-          if [ "$seen" = "0" ]; then
-            gh label create upstream-notice --repo "${{ github.repository }}" --force --color 0E8A16
-            gh issue create --repo "${{ github.repository }}" --label upstream-notice \
-              --title "$title" --body "$NOTICE"
-          fi
+          titles=$(gh issue list --repo "$REPO" --state all --label upstream-notice --limit 500 \
+                     --json title --jq '.[].title')
+          gh label create upstream-notice --repo "$REPO" --force --color 0E8A16
+          echo "$NOTICES" | jq -c '.[]' | while read -r n; do
+            key=$(echo "$n" | jq -r .key)
+            title="Upstream change to review [$key]"
+            if ! grep -qxF "$title" <<< "$titles"; then
+              gh issue create --repo "$REPO" --label upstream-notice --title "$title" \
+                --body "$(echo "$n" | jq -r .text)"
+            fi
+          done
 
       # GitHub disables a schedule after 60 days with no repository activity,
       # and a frozen release gives the job nothing to commit. Re-enabling the
@@ -177,9 +181,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      # The revision the rebuild ran from, not the newest main: if main moved
+      # meanwhile, the push below is not a fast-forward and fails rather than
+      # overwrite a hand edit with the older copy in the artifact.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: main
+          ref: ${{ github.sha }}
 
       # The artifact is the whole regenerated catalog/, so clearing the
       # checkout's copy first lets a removed partition leave git too.

@@ -150,13 +150,43 @@ with tempfile.TemporaryDirectory() as tmp:
     good = Path(tmp) / "ok.txt"
     good.write_text("\n".join(gone) + "\n")
     check("remover reads its list", remove_data.read_list(good) == gone)
-    bad = Path(tmp) / "bad.txt"
+    meta = "open-buildings-temporal-2019/face-3/s2-67/s2-67.json"
+    good.write_text("\n".join(gone + [meta]) + "\n")
+    check("remover accepts a face item", remove_data.read_list(good) == gone + [meta])
+    for key in ("open-buildings-temporal-2019/collection.json", "open-buildings-temporal-2019/overview.tif",
+                "other/index/s2_cell=67/items.parquet", "../x"):
+        bad = Path(tmp) / "bad.txt"
+        bad.write_text(key + "\n")
+        try:
+            remove_data.read_list(bad)
+            check(f"remover refuses {key}", False)
+        except SystemExit:
+            pass
+
+    class Recorder:
+        def __init__(self):
+            self.deleted = []
+
+        def delete_object(self, Bucket, Key):
+            self.deleted.append((Bucket, Key))
+
+    rec = Recorder()
+    with contextlib.redirect_stdout(io.StringIO()):
+        remove_data.main([str(good)], client=rec)
+    check("remover dry run deletes nothing", rec.deleted == [])
+    with contextlib.redirect_stdout(io.StringIO()):
+        remove_data.main([str(good), "--confirm"], client=rec)
+    bucket, prefix = remove_data.split_s3_uri(remove_data.load_config()["write_prefix"])
+    check("remover deletes exactly the prefixed keys",
+          rec.deleted == [(bucket, f"{prefix}/{k}") for k in gone + [meta]])
+    rec = Recorder()
     bad.write_text("open-buildings-temporal-2019/collection.json\n")
     try:
-        remove_data.read_list(bad)
-        check("remover refuses a non-partition key", False)
+        with contextlib.redirect_stdout(io.StringIO()):
+            remove_data.main([str(bad), "--confirm"], client=rec)
     except SystemExit:
         pass
+    check("remover deletes nothing from an invalid list", rec.deleted == [])
 
 # The listing follows every page and keeps the prefix and delimiter.
 pages = {
@@ -202,8 +232,93 @@ with tempfile.TemporaryDirectory() as tmp:
         upstream.probe = real
         del os.environ["GITHUB_OUTPUT"]
     text = out.read_text()
-    check("unchanged run outputs changed=false", "changed=false" in text and "notice_key=\n" in text)
+    check("unchanged run outputs changed=false", "changed=false" in text and "notices=[]\n" in text)
     check("unchanged run keeps the recorded probe", json.loads(state_path.read_text()) == STATE)
+
+
+def run_main(tmp, new_state, rebuild, gates_ok=True):
+    """sync.main() on a changed probe with rebuild and the gates stubbed."""
+    state_path = Path(tmp) / "upstream.json"   # the same layout as --work DIR --state DIR/upstream.json
+    state_path.write_text(json.dumps(STATE))
+    stats = Path(tmp) / "stats.json"
+    stats.write_text('{"partitions": {"2019/67": {}}}')
+    out = Path(tmp) / "out"
+    out.write_text("")
+    saved = upstream.probe, sync.rebuild, sync.run, sync.STATS
+    upstream.probe = lambda: copy.deepcopy(new_state)
+    sync.rebuild = rebuild
+    sync.STATS = str(stats)
+
+    def fake_run(*args, **kw):
+        if not gates_ok:
+            raise RuntimeError("a gate failed")
+    sync.run = fake_run
+    os.environ["GITHUB_OUTPUT"] = str(out)
+    sys.argv = ["sync.py", "--work", tmp, "--state", str(state_path)]
+    err = None
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            sync.main()
+    except Exception as e:  # noqa: BLE001 - the test inspects it
+        err = e
+    finally:
+        upstream.probe, sync.rebuild, sync.run, sync.STATS = saved
+        del os.environ["GITHUB_OUTPUT"]
+    return err, json.loads(state_path.read_text()), stats.read_text(), out.read_text()
+
+
+changed_state = copy.deepcopy(STATE)
+changed_state["manifests"]["11_EPSG_32631_2019_06_30"]["md5Hash"] = "z"
+
+
+def fake_rebuild(due, state, work):
+    # Like the real one: rewrite stats, write a distinct candidate.
+    Path(sync.STATS).write_text('{"partitions": {}}')
+    cand = Path(work) / "upstream.candidate.json"
+    upstream.write(state, str(cand))
+    return str(Path(work) / "changed"), str(Path(work) / "removed.txt"), str(cand)
+
+
+# A failed gate restores stats and keeps the recorded probe, so a retry
+# sees the same due year and the same removed partition.
+with tempfile.TemporaryDirectory() as tmp:
+    err, st, stats_text, text = run_main(tmp, changed_state, fake_rebuild, gates_ok=False)
+    check("a failed gate is raised", isinstance(err, RuntimeError))
+    check("a failed gate keeps the recorded probe", st == STATE)
+    check("a failed gate restores stats", stats_text == '{"partitions": {"2019/67": {}}}')
+    check("a failed gate outputs no changed=true", "changed=true" not in text)
+
+# Passing gates promote the probe, even with --state inside --work.
+with tempfile.TemporaryDirectory() as tmp:
+    err, st, stats_text, text = run_main(tmp, changed_state, fake_rebuild)
+    check(f"a passing run succeeds: {err!r}", err is None)
+    check("a passing run promotes the probe", st == changed_state)
+    check("a passing run outputs changed=true and the lists",
+          "changed=true" in text and "removed_list=" in text and "changed_dir=" in text)
+
+# Each notice gets its own stable key.
+with tempfile.TemporaryDirectory() as tmp:
+    both = copy.deepcopy(STATE)
+    both["top_level"] = ["v1/", "v2/"]
+    both["manifests"]["01_EPSG_32723_2024_06_30"] = m("f")
+    out = Path(tmp) / "out"
+    os.environ["GITHUB_OUTPUT"] = str(out)
+    real = upstream.probe
+    upstream.probe = lambda: copy.deepcopy(both)
+    sys.argv = ["sync.py", "--work", tmp, "--state", str(Path(tmp) / "s.json")]
+    (Path(tmp) / "s.json").write_text(json.dumps(STATE))
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            sync.main()
+    finally:
+        upstream.probe = real
+        del os.environ["GITHUB_OUTPUT"]
+    line = next(ln for ln in out.read_text().splitlines() if ln.startswith("notices="))
+    notices = json.loads(line[len("notices="):])
+    alone = sync.diff(STATE, {**STATE, "top_level": ["v1/", "v2/"]})[1]
+    check("two notices, two keys", len(notices) == 2 and len({n["key"] for n in notices}) == 2)
+    check("a notice keeps its key when another appears",
+          sync.notice_key(alone[0]) in {n["key"] for n in notices})
 
 if fails:
     print("\n".join(f"error  {f}" for f in fails))
