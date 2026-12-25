@@ -12,8 +12,9 @@ bytes are checked instead by `tests/test_items_parquet.py` (each partition and p
 table: columns, GeoParquet metadata, row counts) and `tests/test_links.py` (each data href is a
 staged file the uploader accepts), against the staged files, before anything is uploaded. A full
 local build runs them without `CI_LIGHT`, so every referenced file must be staged. The automated
-sync stages only the years it rebuilt: it runs them with `CI_LIGHT` and `OBT_DATA_DIR`, checking
-every rebuilt file and exempting the absent files of untouched years. After a publish, run rashid
+sync stages every year's partition-item table, the due years' index partitions and the redrawn
+years' COGs. It runs the gates with `CI_LIGHT` and `OBT_DATA_DIR`: they check every referenced
+file that is staged and exempt the absent ones, the untouched years' partitions and COGs. After a publish, run rashid
 with its byte checks on the published catalog; it reads every asset, the whole tile index included:
 
 ```bash

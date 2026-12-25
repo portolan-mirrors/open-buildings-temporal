@@ -12,6 +12,7 @@ Run: python3 tests/test_make_overview.py
 import contextlib
 import io
 import os
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -39,7 +40,8 @@ def write_case(tmp, manifests):
     """manifests: {name: [(path, generation, x0, y0, value, nodata_corner)]}."""
     rows = {k: [] for k in ("path", "manifest", "year", "epsg", "x0", "y0", "res", "width", "generation")}
     ov = Path(tmp) / "ov"
-    ov.mkdir(exist_ok=True)
+    shutil.rmtree(ov, ignore_errors=True)
+    ov.mkdir()
     for man, tiles in manifests.items():
         arrs = []
         for path, gen, x0, y0, value, corner in tiles:
@@ -50,9 +52,8 @@ def write_case(tmp, manifests):
             for k, v in (("path", path), ("manifest", man), ("year", 2019), ("epsg", 32737), ("x0", x0),
                          ("y0", y0), ("res", 0.5), ("width", 25000), ("generation", gen)):
                 rows[k].append(v)
-        np.save(ov / f"{man}.npy", np.stack(arrs))
         fp = overview_fingerprint([t[0] for t in tiles], [t[1] for t in tiles], make_overview.LEVEL)
-        (ov / f"{man}.done").write_text(f"{len(tiles)} {fp}\n")
+        np.save(ov / f"{man}.{fp}.npy", np.stack(arrs))
     tiles = Path(tmp) / "tiles.parquet"
     pq.write_table(pa.table(rows), tiles)
     return tiles, ov
@@ -99,19 +100,20 @@ with tempfile.TemporaryDirectory() as tmp:
     # A cache read from other tiles is refused: a new generation, or reordered rows.
     tiles, ov = write_case(tmp, {"m1": [("v1/geotiffs/x/a.tif", 1, X0, Y0, 1.0, False),
                                         ("v1/geotiffs/x/b.tif", 1, X0 + 12500, Y0, 2.0, False)]})
-    done = (ov / "m1.done").read_text()
+    (good,) = list(ov.glob("m1.*.npy"))
     for name, fp in (
         ("new generation", overview_fingerprint(["v1/geotiffs/x/a.tif", "v1/geotiffs/x/b.tif"], [1, 2], 4)),
         ("reordered", overview_fingerprint(["v1/geotiffs/x/b.tif", "v1/geotiffs/x/a.tif"], [1, 1], 4)),
         ("other level", overview_fingerprint(["v1/geotiffs/x/a.tif", "v1/geotiffs/x/b.tif"], [1, 1], 5)),
     ):
-        (ov / "m1.done").write_text(f"2 {fp}\n")
+        stale = ov / f"m1.{fp}.npy"
+        good.rename(stale)  # only an array of other inputs is on disk
         try:
             mosaic(tmp, tiles, ov)
             check(f"stale cache ({name}) refused", False)
         except SystemExit:
             pass
-    (ov / "m1.done").write_text(done)
+        stale.rename(good)
     mosaic(tmp, tiles, ov)
 
     # The grid is now recorded; a tile beyond it fails the build.

@@ -15,8 +15,9 @@ on the build machine). Every year shares one grid, recorded in
 tools/overview_grid.json, so years can be compared pixel by pixel. The first
 build writes it from the tiles of all years. Later (partial) builds reuse it
 and fail if their tiles reach beyond it; delete the file and rebuild every
-year to grow the grid. Each manifest's overview array is used only if its
-.done fingerprint matches the tiles in TILES.parquet.
+year to grow the grid. Each manifest's overview array is the one stored under
+the fingerprint of its tiles in TILES.parquet (tools/read_overviews.py), or
+the build fails.
 
 `visual` writes two 8-bit RGBA COGs to PUBLISH_DIR/<collection>/:
 overview.tif, the fractional count summed per km^2 (the mean over the pixel
@@ -40,6 +41,7 @@ from rasterio.transform import Affine
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import BANDS, collection_id  # noqa: E402
+from read_overviews import array_path  # noqa: E402
 from tiff_overview import overview_fingerprint  # noqa: E402
 from ramp import CHANGE_RAMP, DENSITY_RAMP, colorize, colorize_change  # noqa: E402
 
@@ -100,14 +102,6 @@ def shared_grid(tiles):
     return transform, W, H
 
 
-def read_done(path):
-    try:
-        with open(path) as f:
-            return f.read().split()
-    except FileNotFoundError:
-        return []
-
-
 def mosaic(tiles, ov_dir, year, build):
     year = int(year)
     transform, W, H = shared_grid(tiles)
@@ -123,12 +117,12 @@ def mosaic(tiles, ov_dir, year, build):
     rank_of = {p: i for i, p in enumerate(sorted(t.path))}
     px = TILE_M / LEVEL_PX
     for man, g in t.groupby("manifest", sort=True):
-        done = read_done(os.path.join(ov_dir, man + ".done"))
         fp = overview_fingerprint(g.path, g.generation, LEVEL)
-        if len(done) != 2 or done[1] != fp:
-            raise SystemExit(f"{man}: the overview array in {ov_dir} is missing or was read from "
-                             "other tiles; rerun tools/read_overviews.py")
-        arr = np.load(os.path.join(ov_dir, man + ".npy"))
+        path = array_path(ov_dir, man, fp)
+        if not os.path.exists(path):
+            raise SystemExit(f"{man}: no overview array in {ov_dir} for these tiles; "
+                             "run tools/read_overviews.py")
+        arr = np.load(path)
         if arr.shape != (len(g), 3, LEVEL_PX, LEVEL_PX):
             raise SystemExit(f"{man}: overview shape {arr.shape} for {len(g)} tiles")
         ranks = np.array([rank_of[p] for p in g.path], dtype=np.int64)

@@ -74,15 +74,17 @@ $P tools/tile_table.py $W/manifests $W/manifests.jsonl $W/geotiffs.jsonl $W/tile
 $P tools/build_index.py $W/tiles.parquet $W/publish $W/build --workers 24
 # 3. Each GeoTIFF's 13 px overview: two range requests per file, about 25 minutes for all
 #    years with two readers per year (see tools/read_overviews.py --reverse). A manifest is
-#    skipped only when its .done marker names the fingerprint of the same tiles and generations
-#    and the array that fingerprint names exists (arrays are stored under their fingerprint).
+#    skipped only when the array stored under the fingerprint of its tiles and generations
+#    exists; arrays are written atomically, so an interrupted read leaves none.
 #    For a new release, first check that the tiles keep the fixed layout:
 $P tools/tiff_overview.py check $W/tiles.parquet
 pids=()
 for y in 2016 2017 2018 2019 2020 2021 2022 2023; do
   $P tools/read_overviews.py $W/tiles.parquet $W/ov13 --years $y --concurrency 128 & pids+=($!)
 done
-for p in "${pids[@]}"; do wait "$p"; done  # a failed reader stops the build here
+status=0
+for p in "${pids[@]}"; do wait "$p" || status=$?; done  # wait for every reader
+[ "$status" -eq 0 ] || { echo "an overview reader failed"; exit 1; }
 # 4. Overviews, stats, thumbnails, catalog.
 for y in 2016 2017 2018 2019 2020 2021 2022 2023; do
   $P tools/make_overview.py float $W/tiles.parquet $W/ov13 $y $W/build; done

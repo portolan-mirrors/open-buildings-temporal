@@ -3,12 +3,14 @@
 usage: read_overviews.py TILES.parquet OUT_DIR [--level 4] [--years 2016,2017]
                          [--concurrency 64] [--reverse]
 
-Writes OUT_DIR/<manifest>.npy with shape (n_tiles, 3, w, w) float32, rows in
-the order of tiles.parquet within that manifest, and <manifest>.done holding
-the tile count and the fingerprint of the level and the ordered tile paths and
-generations (tiff_overview.overview_fingerprint). A rerun skips a manifest
-only when its .done fingerprint matches the tiles it would read now, so a
-changed manifest or a different --level is always read again. Every request
+Writes OUT_DIR/<manifest>.<fingerprint>.npy with shape (n_tiles, 3, w, w)
+float32, rows in the order of tiles.parquet within that manifest, where the
+fingerprint covers the level and the ordered tile paths and generations
+(tiff_overview.overview_fingerprint). The array is complete once written
+(atomic rename) and names its inputs, so no marker can point at the wrong
+pixels. A rerun skips a manifest only when the array for the fingerprint of
+the tiles it would read now exists, so a changed manifest or a different
+--level is always read again; arrays for other fingerprints are deleted. Every request
 names the listed generation, so a GeoTIFF replaced after the listing fails
 the read instead of entering the cache under the old generation. Two range GETs per tile: the level's block
 table (24 bytes at a fixed position, see tools/tiff_overview.py), then its
@@ -18,6 +20,7 @@ header parse. Downloads are anonymous and free to the reader.
 
 import argparse
 import asyncio
+import glob
 import os
 import struct
 import sys
@@ -77,14 +80,9 @@ async def read_tile(session, path, level, generation):
         return np.stack(out)
 
 
-def is_done(done, fp):
-    """True when DONE records exactly this fingerprint."""
-    try:
-        with open(done) as f:
-            parts = f.read().split()
-    except FileNotFoundError:
-        return False
-    return len(parts) == 2 and parts[1] == fp
+def array_path(out, manifest, fp):
+    """Where the array for these exact inputs lives (shared with make_overview.py)."""
+    return os.path.join(out, f"{manifest}.{fp}.npy")
 
 
 async def run_manifest(session, sem, paths, generations, level):
@@ -109,19 +107,19 @@ async def main_async(args):
         groups.reverse()
     async with aiohttp.ClientSession(timeout=timeout, connector=conn) as session:
         for i, (man, g) in enumerate(groups):
-            done = os.path.join(args.out, man + ".done")
             fp = overview_fingerprint(g.path, g.generation, args.level)
-            if is_done(done, fp):
+            dest = array_path(args.out, man, fp)
+            if os.path.exists(dest):
                 continue
             arrs = await run_manifest(session, sem, list(g.path), list(g.generation), args.level)
-            if is_done(done, fp):  # the other worker finished it meanwhile
+            if os.path.exists(dest):  # the other worker finished it meanwhile
                 continue
             tmp = os.path.join(args.out, f"{man}.{os.getpid()}.tmp.npy")
             np.save(tmp, np.stack(arrs))
-            os.replace(tmp, os.path.join(args.out, man + ".npy"))
-            with open(done + f".{os.getpid()}", "w") as f:
-                f.write(f"{len(arrs)} {fp}\n")
-            os.replace(done + f".{os.getpid()}", done)
+            os.replace(tmp, dest)
+            for old in glob.glob(os.path.join(args.out, f"{glob.escape(man)}.*.npy")):
+                if old != dest and ".tmp." not in old:
+                    os.remove(old)  # an array of other inputs: never valid again
             print(f"[{i + 1}/{len(groups)}] {man} {len(arrs)} tiles", flush=True)
 
 
