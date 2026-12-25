@@ -58,7 +58,7 @@ on the root disk. Reads from Google's bucket are anonymous and free to the reade
 need rashid and stac-node-validator on `PATH`.
 
 ```bash
-set -e  # every step must succeed before the next, the layout check included
+set -e  # a failed step stops the build: the layout check, and each reader (waited on by pid)
 W=../open-buildings-temporal-work; P=$W/.venv/bin/python
 python3 -m venv $W/.venv && $W/.venv/bin/pip install -r requirements.txt 'rashid>=0.5.2,<0.6.0'
 npm install --global stac-node-validator@2.0.0
@@ -78,9 +78,11 @@ $P tools/build_index.py $W/tiles.parquet $W/publish $W/build --workers 24
 #    and the array that fingerprint names exists (arrays are stored under their fingerprint).
 #    For a new release, first check that the tiles keep the fixed layout:
 $P tools/tiff_overview.py check $W/tiles.parquet
+pids=()
 for y in 2016 2017 2018 2019 2020 2021 2022 2023; do
-  $P tools/read_overviews.py $W/tiles.parquet $W/ov13 --years $y --concurrency 128 &
-done; wait
+  $P tools/read_overviews.py $W/tiles.parquet $W/ov13 --years $y --concurrency 128 & pids+=($!)
+done
+for p in "${pids[@]}"; do wait "$p"; done  # a failed reader stops the build here
 # 4. Overviews, stats, thumbnails, catalog.
 for y in 2016 2017 2018 2019 2020 2021 2022 2023; do
   $P tools/make_overview.py float $W/tiles.parquet $W/ov13 $y $W/build; done
