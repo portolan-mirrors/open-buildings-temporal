@@ -132,6 +132,12 @@ def publish_root(config: dict[str, str], root: Path = ROOT) -> Path:
     value = config.get("publish_dir", "")
     if not value or Path(value).is_absolute():
         sys.exit(f"publish_dir must be a relative subdirectory of the repository, got {value!r}")
+    # A symlink anywhere below the repository would let the walk leave it.
+    probe = root
+    for part in Path(value).parts:
+        probe = probe / part
+        if probe.is_symlink():
+            sys.exit(f"publish_dir must not pass through a symlink, got {value!r} ({probe})")
     base = (root / value).resolve()
     repo = root.resolve()
     if base == repo or repo not in base.parents:

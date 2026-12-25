@@ -5,11 +5,14 @@ This catches the most common hand-edit mistake: adding a child link before the
 directory it points at exists. Dependency-free and offline, so it runs in
 milliseconds on a clean checkout.
 
-CI clones the metadata and not the bytes, because .gitignore keeps data out of
-git. Locally, a data href that is not under catalog/ is looked up at the same
-relative path under data_dir, where the build stages it. Set CI_LIGHT=1 in CI. It exempts asset hrefs with a data suffix, and
-nothing else. Every structural link still resolves. Leave CI_LIGHT unset
-locally, where the bytes are on disk, and the gate checks every href.
+Every local href must name a file the publisher uploads inside the published
+tree. A data file (by suffix) that is not in git is looked up at the same
+relative path under data_dir (or OBT_DATA_DIR, which the sync points at its
+rebuilt files). CI clones the metadata and not the bytes, so CI_LIGHT=1
+exempts a data href whose staged copy is absent, after the containment check
+and nothing else; a staged copy that is present is still checked. Every
+structural link still resolves. Leave CI_LIGHT unset locally, where the bytes
+are on disk, and the gate checks every href.
 
 Run: python3 tests/test_links.py
 """
@@ -28,7 +31,8 @@ from publish import is_publishable, load_config  # noqa: E402
 config = load_config()
 BASE = ROOT / config["publish_dir"]
 # Data files are staged here, at the same relative paths they publish to.
-DATA = (ROOT / config["data_dir"]).resolve() if config.get("data_dir") else None
+_data = os.environ.get("OBT_DATA_DIR") or config.get("data_dir")
+DATA = (ROOT / _data).resolve() if _data else None
 
 errors: list[str] = []
 skipped = 0
@@ -44,11 +48,6 @@ DATA_SUFFIXES = (
 
 def is_remote(href: str) -> bool:
     return "://" in href or href.startswith(("#", "mailto:"))
-
-
-def is_unpublished_data(href: str) -> bool:
-    """True when href points at a file kept out of git on purpose."""
-    return CI_LIGHT and href.lower().endswith(DATA_SUFFIXES)
 
 
 def stac_documents() -> list[Path]:
@@ -87,9 +86,11 @@ def resolve(path: Path, href: str, staged_ok: bool) -> str | None:
         return "points at a file the publisher skips"
     if target.is_file():
         return None
-    if staged_ok and DATA is not None and href.lower().endswith(DATA_SUFFIXES):
-        if (DATA / rel).is_file():
+    if staged_ok and href.lower().endswith(DATA_SUFFIXES):
+        if DATA is not None and (DATA / rel).is_file():
             return None
+        if CI_LIGHT:
+            return "skip"  # contained and publishable; the bytes are not here
         return "is neither in the tree nor staged in data_dir"
     return "is not a file in the tree"
 
@@ -106,14 +107,13 @@ for path in documents:
         if not href or is_remote(href):
             continue
         # A rel:pmtiles link points at the same archive as the PMTiles asset,
-        # which lives in object storage, so it takes the same exemption. No
-        # other link does: structural links must resolve.
-        if (link.get("rel") == "pmtiles" and CI_LIGHT
-                and href.lower().endswith(".pmtiles")):
+        # so it may be staged like data. No other link may: structural links
+        # must resolve inside the tree.
+        why = resolve(path, href, staged_ok=link.get("rel") == "pmtiles")
+        if why == "skip":
             skipped += 1
             continue
         checked += 1
-        why = resolve(path, href, staged_ok=link.get("rel") == "pmtiles")
         if why:
             errors.append(f"{rel_path}: rel:{link.get('rel')} -> {href} {why}")
 
@@ -121,19 +121,18 @@ for path in documents:
         href = asset.get("href", "")
         if not href or is_remote(href):
             continue
-        if is_unpublished_data(href):
+        why = resolve(path, href, staged_ok=True)
+        if why == "skip":
             skipped += 1
             continue
         checked += 1
-        why = resolve(path, href, staged_ok=True)
         if why:
             errors.append(f"{rel_path}: asset {key} -> {href} {why}")
 
 if skipped:
     print(
         f"note   {skipped} data href(s) not checked: CI_LIGHT is set and the "
-        "bytes live in\n       object storage, not git. Run without CI_LIGHT "
-        "locally to check them."
+        "bytes are not\n       staged here. Run without CI_LIGHT where they are."
     )
 
 if errors:

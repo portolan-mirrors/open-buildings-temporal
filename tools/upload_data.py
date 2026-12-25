@@ -84,6 +84,9 @@ def data_root(config: dict[str, str], root: Path = ROOT) -> Path:
     base = Path(configured)
     if not base.is_absolute():
         base = root / base
+    if base.is_symlink():
+        # Its target, not the configured path, would be walked.
+        sys.exit(f"data_dir is a symlink; name the real directory instead: {base}")
     base = base.resolve()
     if not base.is_dir():
         sys.exit(f"data_dir does not exist: {base}")

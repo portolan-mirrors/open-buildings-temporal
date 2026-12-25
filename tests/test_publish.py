@@ -126,6 +126,17 @@ with tempfile.TemporaryDirectory() as tmp:
     except SystemExit:
         pass
 
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    write(root / "tools/publish.py", "secret")
+    (root / "catalog").symlink_to(root / "tools")
+    try:
+        collect_uploads({"write_prefix": "s3://b/p", "public_base": "https://x/p",
+                         "publish_dir": "catalog"}, root)
+        check(False, "a symlinked publish_dir was walked")
+    except SystemExit:
+        pass
+
 # --- split_s3_uri ------------------------------------------------------
 check(split_s3_uri("s3://b/a/c") == ("b", "a/c"), "plain uri")
 check(split_s3_uri("s3://b/a/c/") == ("b", "a/c"), "trailing slash")

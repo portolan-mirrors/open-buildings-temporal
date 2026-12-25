@@ -222,6 +222,18 @@ with tempfile.TemporaryDirectory() as tmp:
     except SystemExit:
         pass
 
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    write(root / "outside/part.parquet")
+    (root / "staging").symlink_to(root / "outside")
+    config = {"write_prefix": "s3://b/p", "public_base": "https://x/p",
+              "publish_dir": "catalog", "data_dir": str(root / "staging")}
+    try:
+        collect_data_uploads(config, root)
+        check(False, "a symlinked data_dir was walked")
+    except SystemExit:
+        pass
+
 if errors:
     print("\n".join(f"error  {e}" for e in errors))
     raise SystemExit(1)
