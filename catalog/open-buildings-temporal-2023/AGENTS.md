@@ -19,8 +19,9 @@ licence. This page holds what is particular to 2023.
 SELECT 'counts' FROM (
   SELECT max("table:row_count") FILTER (WHERE collection = 'open-buildings-temporal-2023' AND "obt:s2_cell" = '67') AS c67,
          max("table:row_count") FILTER (WHERE collection = 'open-buildings-temporal-2023' AND "obt:s2_cell" = 'b5') AS b5,
-         max("table:row_count") FILTER (WHERE collection <> 'open-buildings-temporal-2023' AND "obt:s2_cell" = 'b5') AS b5_before,
-         count(DISTINCT collection) FILTER (WHERE collection <> 'open-buildings-temporal-2023' AND "obt:s2_cell" = 'b5') AS b5_years
+         max("table:row_count") FILTER (WHERE collection < 'open-buildings-temporal-2023' AND "obt:s2_cell" = 'b5') AS b5_before,
+         count(DISTINCT collection) FILTER (WHERE collection BETWEEN 'open-buildings-temporal-2016' AND 'open-buildings-temporal-2022'
+                                             AND "obt:s2_cell" = 'b5' AND "table:row_count" IS NOT NULL) AS b5_years
   FROM read_parquet('s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-*/items.parquet'))
 WHERE c67 IS DISTINCT FROM 3 OR b5 IS DISTINCT FROM 175 OR b5_years <> 7 OR b5_before >= 175
 UNION ALL

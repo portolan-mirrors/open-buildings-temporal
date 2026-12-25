@@ -189,6 +189,9 @@ with tempfile.TemporaryDirectory() as tmp:
     float_tif(2016, [np.nan, 0.1 / per, 0.0, 4000 / per], [np.nan, 0.0, 0.0, 0.0])
     with contextlib.redirect_stdout(io.StringIO()):
         make_overview.visual(str(build), 2019, str(publish))
+    dens, _ = make_overview.read_density(str(build), 2019)
+    check(f"density in buildings per km²: {dens[0, 1:]}",
+          np.allclose(dens[0, 1:], [0.1, 60, 4000], rtol=1e-5))
 
     def rgba(name):
         with rasterio.open(publish / "open-buildings-temporal-2019" / name) as src:
