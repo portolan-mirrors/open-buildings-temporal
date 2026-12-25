@@ -2,8 +2,8 @@
   "version": 8,
   "name": "Open Buildings Temporal 2019: built volume per m² of ground",
   "metadata": {
-    "description": "The building_height band averaged over every pixel, buildings and ground alike, from the volume COG: built volume in m³ per m² of ground, on a sequential purple ramp from 0.01 to more than 3. Transparent where there is no data or the value is below 0.01. Needs maplibre-cog-protocol for cog:// sources.",
-    "portolan:description": "The building_height band averaged over every pixel, buildings and ground alike, from the volume COG: built volume in m³ per m² of ground, on a sequential purple ramp from 0.01 to more than 3. Transparent where there is no data or the value is below 0.01. Needs maplibre-cog-protocol for cog:// sources."
+    "description": "The building_height band averaged over every pixel, buildings and ground alike, from the volume COG: an estimate of built volume in m³ per m² of ground, on a sequential purple ramp from 0.01 to more than 3. Transparent where there is no data or the value is below 0.01. Needs maplibre-cog-protocol for cog:// sources.",
+    "portolan:description": "The building_height band averaged over every pixel, buildings and ground alike, from the volume COG: an estimate of built volume in m³ per m² of ground, on a sequential purple ramp from 0.01 to more than 3. Transparent where there is no data or the value is below 0.01. Needs maplibre-cog-protocol for cog:// sources."
   },
   "sources": {
     "basemap": {

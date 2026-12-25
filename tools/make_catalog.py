@@ -227,7 +227,7 @@ def style_doc(year, which):
     elif which == "volume":
         name = f"Open Buildings Temporal {year}: built volume per m² of ground"
         desc = ("The building_height band averaged over every pixel, buildings and ground alike, from "
-                "the volume COG: built volume in m³ per m² of ground, on a sequential purple ramp from "
+                "the volume COG: an estimate of built volume in m³ per m² of ground, on a sequential purple ramp from "
                 "0.01 to more than 3. Transparent where there is no data or the value is below 0.01. "
                 "Needs maplibre-cog-protocol for cog:// sources.")
         src = f"cog://{PUBLIC_BASE}/{coll}/volume.tif"
@@ -479,10 +479,10 @@ def collection_doc(year, parts, ov, updated, thumb, other_parts):
             "roles": ["visual"],
             "title": f"Built volume per m² of ground, {year}: COG at about 1.2 km, built by this mirror",
             "description": (
-                "The building_height mean over each GeoTIFF's 13 by 13 px internal overview, on the "
-                "overview's grid. Google's overview averages every 0.5 m pixel, and height is 0 off "
-                "buildings in the tiles this mirror sampled, so the value is built volume in m³ per m² "
-                "of ground (equivalently, mean height over all ground). Drawn as 8-bit RGBA on the "
+                "The unmasked building_height mean over each GeoTIFF's 13 by 13 px internal overview, "
+                "on the overview's grid. Google's overview averages every 0.5 m pixel. Height was 0 "
+                "off buildings in every tile this mirror sampled (Google does not say so), so the value "
+                "estimates built volume in m³ per m² of ground, the mean height over all ground. Drawn as 8-bit RGBA on the "
                 "purple ramp in the README; alpha is 0 below 0.01 or where there is no data. A picture: "
                 "read the GeoTIFFs for numbers. Built by `tools/make_overview.py`."),
             "start_datetime": start, "end_datetime": end,
@@ -831,9 +831,9 @@ per km², a proxy for buildings per km² (see [AGENTS.md](AGENTS.md#quirks-a-que
 |---|---|
 {change_words()}
 
-**Built volume per m² of ground** (`volume.tif`): the building_height band averaged over every pixel.
-Height is 0 off buildings (in every tile this mirror sampled), so this is m³ of building per m² of
-ground.
+**Built volume per m² of ground** (`volume.tif`): the building_height band averaged over every
+pixel, unmasked. Height was 0 off buildings in every tile this mirror sampled (Google does not say
+so), so this estimates m³ of building per m² of ground.
 
 | m³ per m² | Colour |
 |---|---|

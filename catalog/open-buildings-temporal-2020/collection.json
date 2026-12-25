@@ -483,7 +483,7 @@
         "visual"
       ],
       "title": "Built volume per m² of ground, 2020: COG at about 1.2 km, built by this mirror",
-      "description": "The building_height mean over each GeoTIFF's 13 by 13 px internal overview, on the overview's grid. Google's overview averages every 0.5 m pixel, and height is 0 off buildings in the tiles this mirror sampled, so the value is built volume in m³ per m² of ground (equivalently, mean height over all ground). Drawn as 8-bit RGBA on the purple ramp in the README; alpha is 0 below 0.01 or where there is no data. A picture: read the GeoTIFFs for numbers. Built by `tools/make_overview.py`.",
+      "description": "The unmasked building_height mean over each GeoTIFF's 13 by 13 px internal overview, on the overview's grid. Google's overview averages every 0.5 m pixel. Height was 0 off buildings in every tile this mirror sampled (Google does not say so), so the value estimates built volume in m³ per m² of ground, the mean height over all ground. Drawn as 8-bit RGBA on the purple ramp in the README; alpha is 0 below 0.01 or where there is no data. A picture: read the GeoTIFFs for numbers. Built by `tools/make_overview.py`.",
       "start_datetime": "2020-01-02T08:00:00Z",
       "end_datetime": "2020-12-27T08:00:00Z",
       "proj:code": "EPSG:3857",
@@ -501,8 +501,8 @@
       ],
       "title": "Built volume per m² of ground",
       "description": "The volume COG over a light grey basemap: darker purple for more volume.",
-      "file:size": 1732,
-      "file:checksum": "1220f00346af608f71c48fd3d1ed21ad188749b77a8268fa96cdb0ba5fcffc1bea26"
+      "file:size": 1762,
+      "file:checksum": "1220aeaec9d2005fddaef1783eaef0599b9800ee9264c925d3bf9a9dc872771286a5"
     },
     "thumbnail": {
       "href": "./thumbnail.png",

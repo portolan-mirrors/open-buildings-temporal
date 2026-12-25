@@ -61,9 +61,9 @@ per km², a proxy for buildings per km² (see [AGENTS.md](AGENTS.md#quirks-a-que
 | 50 to 200 | `#ef8a62` |
 | 200 or more | `#b2182b` |
 
-**Built volume per m² of ground** (`volume.tif`): the building_height band averaged over every pixel.
-Height is 0 off buildings (in every tile this mirror sampled), so this is m³ of building per m² of
-ground.
+**Built volume per m² of ground** (`volume.tif`): the building_height band averaged over every
+pixel, unmasked. Height was 0 off buildings in every tile this mirror sampled (Google does not say
+so), so this estimates m³ of building per m² of ground.
 
 | m³ per m² | Colour |
 |---|---|
