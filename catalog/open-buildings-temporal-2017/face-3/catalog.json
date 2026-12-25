@@ -1,0 +1,40 @@
+{
+  "type": "Catalog",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json"
+  ],
+  "id": "open-buildings-temporal-2017-face-3",
+  "title": "2017, S2 face 3",
+  "description": "The 2017 partitions in S2 face 3, the cube face centred on 180° at the equator: the western Pacific: 1 S2 level-2 cells, 4,878 GeoTIFFs, spanning 135.0° E to 141.5° E, 9.5° S to 0.0° N. Each item is one cell's partition of the tile index. The grouping follows the S2 cells that name Google's manifests.",
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "../collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "Face README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Face agent guide"
+    },
+    {
+      "rel": "item",
+      "href": "./s2-69/s2-69.json",
+      "type": "application/geo+json",
+      "title": "2017 tiles in S2 cell 69"
+    }
+  ]
+}

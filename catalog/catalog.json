@@ -1,0 +1,166 @@
+{
+  "type": "Catalog",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/contacts/v1.0.0/schema.json"
+  ],
+  "id": "open-buildings-temporal",
+  "title": "Google Open Buildings 2.5D Temporal",
+  "description": "A Portolan catalog of the [Open Buildings 2.5D Temporal Dataset](https://sites.research.google/gr/open-buildings/temporal/) from Google Research: annual rasters of building presence, height and fractional counts from 2016 to 2023, across Africa, South and South-East Asia, Latin America and the Caribbean, at 0.5 m pixels and about 4 m effective resolution. 4,970,588 GeoTIFFs stay in Google's public Cloud Storage bucket; this catalog adds one collection per year with a STAC-GeoParquet tile index and overview maps. Google offers the data under CC BY 4.0 or ODbL 1.0, at the user's choice. This catalog applies CC BY 4.0. Read [AGENTS.md](AGENTS.md) before you query.",
+  "keywords": [
+    "buildings",
+    "building height",
+    "built-up area",
+    "urbanization",
+    "Global South",
+    "Sentinel-2",
+    "Open Buildings",
+    "Google"
+  ],
+  "contacts": [
+    {
+      "name": "Portolan Mirrors",
+      "organization": "Portolan Mirrors",
+      "emails": [
+        {
+          "value": "nissim@radiant.earth"
+        }
+      ],
+      "links": [
+        {
+          "rel": "about",
+          "href": "https://source.coop/portolan-mirrors/open-buildings-temporal",
+          "type": "text/html"
+        }
+      ],
+      "roles": [
+        "host",
+        "maintainer"
+      ]
+    }
+  ],
+  "updated": "2026-12-25T01:00:00Z",
+  "links": [
+    {
+      "rel": "root",
+      "href": "./catalog.json",
+      "type": "application/json",
+      "title": "Google Open Buildings 2.5D Temporal"
+    },
+    {
+      "rel": "self",
+      "href": "https://data.source.coop/portolan-mirrors/open-buildings-temporal/catalog.json",
+      "type": "application/json",
+      "title": "Google Open Buildings 2.5D Temporal"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "Catalog README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Catalog agent guide"
+    },
+    {
+      "rel": "via",
+      "href": "https://sites.research.google/gr/open-buildings/temporal/",
+      "type": "text/html",
+      "title": "Open Buildings 2.5D Temporal Dataset, Google Research"
+    },
+    {
+      "rel": "license",
+      "href": "https://creativecommons.org/licenses/by/4.0/legalcode",
+      "type": "text/html",
+      "title": "Creative Commons Attribution 4.0 International (the licence this catalog applies)"
+    },
+    {
+      "rel": "license",
+      "href": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "type": "text/html",
+      "title": "Open Data Commons Open Database License 1.0 (the publisher's alternative licence)"
+    },
+    {
+      "rel": "cite-as",
+      "href": "https://arxiv.org/abs/2310.11622",
+      "type": "text/html",
+      "title": "Sirko et al. 2023, High-Resolution Building and Road Detection from Sentinel-2"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/open-buildings-temporal/catalog.json",
+      "type": "text/html",
+      "title": "Google Open Buildings 2.5D Temporal in the Portolan data browser"
+    },
+    {
+      "rel": "vcs",
+      "href": "https://github.com/portolan-mirrors/open-buildings-temporal",
+      "type": "text/html",
+      "title": "Source repository"
+    },
+    {
+      "rel": "issues",
+      "href": "https://github.com/portolan-mirrors/open-buildings-temporal/issues",
+      "type": "text/html",
+      "title": "Report a problem"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/open-buildings-temporal",
+      "type": "text/html",
+      "title": "Hosting page on Source Cooperative"
+    },
+    {
+      "rel": "child",
+      "href": "./open-buildings-temporal-2016/collection.json",
+      "type": "application/json",
+      "title": "Google Open Buildings 2.5D Temporal, 2016"
+    },
+    {
+      "rel": "child",
+      "href": "./open-buildings-temporal-2017/collection.json",
+      "type": "application/json",
+      "title": "Google Open Buildings 2.5D Temporal, 2017"
+    },
+    {
+      "rel": "child",
+      "href": "./open-buildings-temporal-2018/collection.json",
+      "type": "application/json",
+      "title": "Google Open Buildings 2.5D Temporal, 2018"
+    },
+    {
+      "rel": "child",
+      "href": "./open-buildings-temporal-2019/collection.json",
+      "type": "application/json",
+      "title": "Google Open Buildings 2.5D Temporal, 2019"
+    },
+    {
+      "rel": "child",
+      "href": "./open-buildings-temporal-2020/collection.json",
+      "type": "application/json",
+      "title": "Google Open Buildings 2.5D Temporal, 2020"
+    },
+    {
+      "rel": "child",
+      "href": "./open-buildings-temporal-2021/collection.json",
+      "type": "application/json",
+      "title": "Google Open Buildings 2.5D Temporal, 2021"
+    },
+    {
+      "rel": "child",
+      "href": "./open-buildings-temporal-2022/collection.json",
+      "type": "application/json",
+      "title": "Google Open Buildings 2.5D Temporal, 2022"
+    },
+    {
+      "rel": "child",
+      "href": "./open-buildings-temporal-2023/collection.json",
+      "type": "application/json",
+      "title": "Google Open Buildings 2.5D Temporal, 2023"
+    }
+  ]
+}

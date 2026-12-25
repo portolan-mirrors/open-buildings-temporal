@@ -1,0 +1,38 @@
+{
+  "version": 8,
+  "name": "Open Buildings Temporal 2019: change in buildings per km² (2019 minus 2016)",
+  "metadata": {
+    "portolan:description": "The change in the summed building_fractional_count per km², 2019 minus 2016, from the change COG, on a diverging ramp: blue for fewer, red for more. Transparent where the change is between -10 and +10 or there is no data. Needs maplibre-cog-protocol for cog:// sources."
+  },
+  "sources": {
+    "basemap": {
+      "type": "raster",
+      "tileSize": 256,
+      "attribution": "Esri, HERE, Garmin, (c) OpenStreetMap contributors",
+      "tiles": [
+        "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+      ]
+    },
+    "buildings": {
+      "type": "raster",
+      "tileSize": 256,
+      "url": "cog://https://data.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2019/change.tif",
+      "attribution": "Google Open Buildings 2.5D Temporal Dataset, Google Research, CC BY 4.0. Leverages Copernicus Sentinel-2 data (2016-2023) processed by the European Space Agency."
+    }
+  },
+  "layers": [
+    {
+      "id": "basemap",
+      "type": "raster",
+      "source": "basemap"
+    },
+    {
+      "id": "buildings",
+      "type": "raster",
+      "source": "buildings",
+      "paint": {
+        "raster-resampling": "nearest"
+      }
+    }
+  ]
+}

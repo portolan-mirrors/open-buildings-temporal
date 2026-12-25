@@ -1,0 +1,552 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://schemas.portolan-sdi.org/incubating/partition/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/contacts/v1.0.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/raster/v2.0.0/schema.json"
+  ],
+  "id": "open-buildings-temporal-2016",
+  "title": "Google Open Buildings 2.5D Temporal, 2016",
+  "description": "Annual rasters of building presence, building height and fractional building counts for 2016, from [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/): 613,728 GeoTIFFs of 12.5 by 12.5 km at 0.5 m pixels (about 4 m effective resolution), 19.1 TB, in 75 UTM zones across Africa, South and South-East Asia, Latin America and the Caribbean. Google inferred them from Sentinel-2 imagery centred on 30 June 2016. The GeoTIFFs stay in Google's public Cloud Storage bucket. This collection adds a STAC-GeoParquet tile index in 45 partitions, one per S2 level-2 cell, and two overview COGs at about 1.2 km. Query the whole year at `s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2016/index/s2_cell=*/items.parquet`. Read [AGENTS.md](AGENTS.md) before you read pixels: the bands need masking.",
+  "keywords": [
+    "buildings",
+    "building height",
+    "built-up area",
+    "urbanization",
+    "Global South",
+    "Sentinel-2",
+    "deep learning",
+    "Open Buildings",
+    "Google",
+    "2016"
+  ],
+  "license": "CC-BY-4.0",
+  "providers": [
+    {
+      "name": "Google Research, Open Buildings",
+      "roles": [
+        "producer",
+        "processor",
+        "licensor"
+      ],
+      "url": "https://sites.research.google/gr/open-buildings/temporal/",
+      "description": "Built the model, ran it on Sentinel-2 imagery and publishes the GeoTIFFs and manifests in the open-buildings-temporal-data Cloud Storage bucket."
+    },
+    {
+      "name": "Portolan Mirrors",
+      "roles": [
+        "host"
+      ],
+      "url": "https://source.coop/portolan-mirrors/open-buildings-temporal",
+      "email": "nissim@radiant.earth",
+      "description": "Maintains this catalog: the tile index, the overviews, the STAC metadata and the documentation. It hosts none of the GeoTIFFs."
+    }
+  ],
+  "contacts": [
+    {
+      "name": "Portolan Mirrors",
+      "organization": "Portolan Mirrors",
+      "emails": [
+        {
+          "value": "nissim@radiant.earth"
+        }
+      ],
+      "links": [
+        {
+          "rel": "about",
+          "href": "https://source.coop/portolan-mirrors/open-buildings-temporal",
+          "type": "text/html"
+        }
+      ],
+      "roles": [
+        "host",
+        "maintainer"
+      ]
+    }
+  ],
+  "attribution": "Google Open Buildings 2.5D Temporal Dataset, Google Research, CC BY 4.0. Leverages Copernicus Sentinel-2 data (2016-2023) processed by the European Space Agency.",
+  "updated": "2026-12-25T01:00:00Z",
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [-118.709729, -56.524414, 141.468015, 37.902411]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2016-01-02T08:00:00Z",
+          "2016-12-27T08:00:00Z"
+        ]
+      ]
+    }
+  },
+  "summaries": {
+    "datetime": [
+      "2016-06-30T07:00:00Z"
+    ],
+    "proj:code": [
+      "EPSG:32611",
+      "EPSG:32612",
+      "EPSG:32613",
+      "EPSG:32614",
+      "EPSG:32615",
+      "EPSG:32616",
+      "EPSG:32617",
+      "EPSG:32618",
+      "EPSG:32619",
+      "EPSG:32620",
+      "EPSG:32621",
+      "EPSG:32622",
+      "EPSG:32623",
+      "EPSG:32626",
+      "EPSG:32627",
+      "EPSG:32628",
+      "EPSG:32629",
+      "EPSG:32630",
+      "EPSG:32631",
+      "EPSG:32632",
+      "EPSG:32633",
+      "EPSG:32634",
+      "EPSG:32635",
+      "EPSG:32636",
+      "EPSG:32637",
+      "EPSG:32638",
+      "EPSG:32639",
+      "EPSG:32641",
+      "EPSG:32642",
+      "EPSG:32643",
+      "EPSG:32644",
+      "EPSG:32645",
+      "EPSG:32646",
+      "EPSG:32647",
+      "EPSG:32648",
+      "EPSG:32649",
+      "EPSG:32650",
+      "EPSG:32651",
+      "EPSG:32652",
+      "EPSG:32653",
+      "EPSG:32712",
+      "EPSG:32715",
+      "EPSG:32716",
+      "EPSG:32717",
+      "EPSG:32718",
+      "EPSG:32719",
+      "EPSG:32720",
+      "EPSG:32721",
+      "EPSG:32722",
+      "EPSG:32723",
+      "EPSG:32724",
+      "EPSG:32725",
+      "EPSG:32728",
+      "EPSG:32729",
+      "EPSG:32730",
+      "EPSG:32732",
+      "EPSG:32733",
+      "EPSG:32734",
+      "EPSG:32735",
+      "EPSG:32736",
+      "EPSG:32737",
+      "EPSG:32738",
+      "EPSG:32739",
+      "EPSG:32740",
+      "EPSG:32741",
+      "EPSG:32742",
+      "EPSG:32743",
+      "EPSG:32747",
+      "EPSG:32748",
+      "EPSG:32749",
+      "EPSG:32750",
+      "EPSG:32751",
+      "EPSG:32752",
+      "EPSG:32753",
+      "EPSG:32754"
+    ],
+    "bands": [
+      {
+        "name": "building_fractional_count",
+        "description": "Source data for deriving building counts for a given area (the publisher's words). Summing it over an area estimates the number of buildings there; see the collection guide for the caveats. Non-negative, at most about 0.02 per half-metre pixel.",
+        "data_type": "float32",
+        "nodata": -99.0,
+        "raster:scale": 1.0,
+        "raster:offset": 0.0,
+        "raster:spatial_resolution": 0.5,
+        "statistics": {
+          "minimum": 0,
+          "maximum": 0.0216
+        }
+      },
+      {
+        "name": "building_height",
+        "description": "Building height above the terrain in metres, 0 to 100 m (heights are capped at 100 m). A relative measure, not an elevation. In the tiles this mirror sampled it is 0 wherever building_presence is below 0.1, but the publisher says to use it only together with the presence band: mask pixels with low presence first.",
+        "data_type": "float32",
+        "nodata": -99.0,
+        "raster:scale": 1.0,
+        "raster:offset": 0.0,
+        "raster:spatial_resolution": 0.5,
+        "statistics": {
+          "minimum": 0,
+          "maximum": 100
+        },
+        "unit": "m"
+      },
+      {
+        "name": "building_presence",
+        "description": "Model confidence, 0 to 1, that the pixel is part of a building. Uncalibrated: use it for ranking and thresholding, not as a probability. The technical report's best thresholds are 0.34 to 0.45 by region (its Table 11).",
+        "data_type": "float32",
+        "nodata": -99.0,
+        "raster:scale": 1.0,
+        "raster:offset": 0.0,
+        "raster:spatial_resolution": 0.5,
+        "statistics": {
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    ],
+    "gsd": [0.5]
+  },
+  "partition:scheme": "hive",
+  "partition:strategy": "attribute",
+  "partition:keys": [
+    {
+      "name": "s2_cell",
+      "type": "string",
+      "description": "Token of the S2 level-2 cell, for example `31`. The value is in the path and in the `obt:s2_cell` column."
+    }
+  ],
+  "partition:file_count": 45,
+  "partition:glob": "s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2016/index/s2_cell=*/items.parquet",
+  "table:row_count": 613728,
+  "table:primary_geometry": "geometry",
+  "table:columns": [
+    {
+      "name": "type",
+      "type": "string",
+      "description": "STAC object type, `Feature` in every row."
+    },
+    {
+      "name": "stac_version",
+      "type": "string",
+      "description": "`1.1.0`."
+    },
+    {
+      "name": "stac_extensions",
+      "type": "list<string>",
+      "description": "Projection v2.0.0, file v2.1.0, alternate-assets v1.2.0 and raster v2.0.0."
+    },
+    {
+      "name": "id",
+      "type": "string",
+      "description": "`<directory>-<tile>`, from the GeoTIFF's path, for example `00afc_2016_06_30-tile_np5q4AqDuuI`. Unique within the year."
+    },
+    {
+      "name": "collection",
+      "type": "string",
+      "description": "The year's collection id."
+    },
+    {
+      "name": "geometry",
+      "type": "geometry",
+      "description": "The GeoTIFF's 12.5 km square, reprojected from its UTM zone to OGC:CRS84 longitude and latitude with eight points per edge."
+    },
+    {
+      "name": "bbox",
+      "type": "struct<xmin, ymin, xmax, ymax>",
+      "description": "Bounds of `geometry`."
+    },
+    {
+      "name": "links",
+      "type": "list",
+      "description": "Empty."
+    },
+    {
+      "name": "assets",
+      "type": "struct",
+      "description": "`assets.data`: the GeoTIFF. `href` is its public HTTPS URL in Google's bucket, `alternate.gs.href` its `gs://` URI, `file:size` its size in bytes, `file:checksum` the MD5 that Cloud Storage reports for it as a multihash (`d50110` then 32 hex digits), and `bands` the three bands."
+    },
+    {
+      "name": "datetime",
+      "type": "timestamp",
+      "description": "The date the raster describes, 30 June of the year at 07:00 UTC, which is the manifest's `startTime`."
+    },
+    {
+      "name": "start_datetime",
+      "type": "timestamp",
+      "description": "Oldest possible date of the Sentinel-2 imagery used for the tile (the manifest's `imagery_start_time_epoch_s`)."
+    },
+    {
+      "name": "end_datetime",
+      "type": "timestamp",
+      "description": "Newest possible date of that imagery (`imagery_end_time_epoch_s`)."
+    },
+    {
+      "name": "proj:code",
+      "type": "string",
+      "description": "The GeoTIFF's CRS, a WGS 84 UTM zone such as `EPSG:32631`."
+    },
+    {
+      "name": "proj:shape",
+      "type": "list<int>",
+      "description": "`[25000, 25000]`: rows and columns."
+    },
+    {
+      "name": "proj:transform",
+      "type": "list<double>",
+      "description": "Affine transform in the tile's CRS: 0.5 m pixels, then the upper-left corner. Copied from the manifest."
+    },
+    {
+      "name": "obt:location",
+      "type": "string",
+      "description": "The file name without `.tif`, for example `tile_np5q4AqDuuI`. The same name marks the same 12.5 km square in every year, so it is the key to join years."
+    },
+    {
+      "name": "obt:s2_cell",
+      "type": "string",
+      "description": "Token of the S2 level-2 cell of the manifest that lists the tile. Also the Hive partition key `s2_cell`."
+    },
+    {
+      "name": "obt:manifest",
+      "type": "string",
+      "description": "Name of the publisher's manifest that lists the tile, `<s2_cell>_EPSG_<code>_<year>_06_30`."
+    }
+  ],
+  "assets": {
+    "items": {
+      "href": "./items.parquet",
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "collection-mirror"
+      ],
+      "title": "Partition items (STAC-GeoParquet)",
+      "description": "The partition items of this collection, one row per S2 cell, with the partition's row count and outline. The tile rows are in `index/`.",
+      "file:size": 368386,
+      "file:checksum": "12201a1315b3bcb6ff2231b58d52e84ecb4f6ef1c46fd6b9f85352fe26b357dd2bff"
+    },
+    "overview": {
+      "href": "./overview.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "overview",
+        "visual"
+      ],
+      "title": "Buildings per km², 2016: overview COG at about 1.2 km, built by this mirror",
+      "description": "Each GeoTIFF's 13 by 13 px internal overview (about 962 m pixels, the mean of the 0.5 m pixels as Google wrote it) reprojected nearest-neighbour into a Web Mercator grid at zoom 7 (1,223 m at the equator). The building_fractional_count mean times 4,000,000 pixels per km² gives the sum per km², drawn as 8-bit RGBA on the ramp in the README. Alpha is 0 where there is no data or the sum is below 1. A picture: read the GeoTIFFs for numbers. Built by `tools/make_overview.py`.",
+      "start_datetime": "2016-01-02T08:00:00Z",
+      "end_datetime": "2016-12-27T08:00:00Z",
+      "proj:code": "EPSG:3857",
+      "proj:shape": [10240, 24064],
+      "proj:transform": [1222.99245256282, 0.0, -13462700.917811524, 0.0, -1222.99245256282, 4696291.017841229],
+      "data_type": "uint8",
+      "bands": [
+        {
+          "name": "red",
+          "description": "Red of the ramp colour"
+        },
+        {
+          "name": "green",
+          "description": "Green of the ramp colour"
+        },
+        {
+          "name": "blue",
+          "description": "Blue of the ramp colour"
+        },
+        {
+          "name": "alpha",
+          "description": "255 where a colour is drawn, else 0"
+        }
+      ],
+      "file:size": 15570768,
+      "file:checksum": "1220f33e7b15d41ad87327284ec1ae765c5fa72ea5cb2dad257d029344382f3c4f60"
+    },
+    "change": {
+      "href": "./change.tif",
+      "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+      "roles": [
+        "visual"
+      ],
+      "title": "Change in buildings per km², 2016 against 2023: COG at about 1.2 km, built by this mirror",
+      "description": "The same per-km² sum as the overview, 2023 minus this year, on the same grid, as 8-bit RGBA on a diverging ramp (see the README). Alpha is 0 where the change is between -10 and +10 or either year has no data. Year-to-year jitter in the model makes small changes noise. Built by `tools/make_overview.py`.",
+      "start_datetime": "2016-01-01T00:00:00Z",
+      "end_datetime": "2023-12-31T23:59:59Z",
+      "proj:code": "EPSG:3857",
+      "proj:shape": [10240, 24064],
+      "proj:transform": [1222.99245256282, 0.0, -13462700.917811524, 0.0, -1222.99245256282, 4696291.017841229],
+      "data_type": "uint8",
+      "file:size": 9055755,
+      "file:checksum": "12208ac9ce04550bc75690f6891a8059d10ead0421098ca8525a470c65d47bc53e32"
+    },
+    "style-density": {
+      "href": "./styles/density.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "title": "Buildings per km²",
+      "description": "The overview COG over a light grey basemap.",
+      "file:size": 1319,
+      "file:checksum": "122043032c6e953591009df1c7bc865ae5d7b4e7b32f5ccfa4745422e565eca6e260"
+    },
+    "style-change": {
+      "href": "./styles/change.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style"
+      ],
+      "title": "Change in buildings per km² against 2023",
+      "description": "The change COG over a light grey basemap: blue for fewer, red for more.",
+      "file:size": 1387,
+      "file:checksum": "1220779704e5646e35d60bbab961c030c31002213fd10da10addf32f615584203214"
+    },
+    "thumbnail": {
+      "href": "./thumbnail.png",
+      "type": "image/png",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "Buildings per km², 2016, over southern Nigeria, Benin and Togo",
+      "description": "The default style's overview over Esri World Light Gray, framed on southern Nigeria, Benin and Togo. Rendered by `tools/render_thumbnail.py`.",
+      "file:size": 400842,
+      "file:checksum": "1220b662fc62fc9ae4db958668601dabdc04a7892dd5a6abefbda327ca21d5afc4f7"
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Google Open Buildings 2.5D Temporal"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Google Open Buildings 2.5D Temporal"
+    },
+    {
+      "rel": "self",
+      "href": "https://data.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2016/collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "Collection README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Collection agent guide"
+    },
+    {
+      "rel": "license",
+      "href": "https://creativecommons.org/licenses/by/4.0/legalcode",
+      "type": "text/html",
+      "title": "Creative Commons Attribution 4.0 International (the licence this catalog applies)"
+    },
+    {
+      "rel": "license",
+      "href": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "type": "text/html",
+      "title": "Open Data Commons Open Database License 1.0 (the publisher's alternative licence)"
+    },
+    {
+      "rel": "via",
+      "href": "https://sites.research.google/gr/open-buildings/temporal/",
+      "type": "text/html",
+      "title": "Open Buildings 2.5D Temporal Dataset, Google Research"
+    },
+    {
+      "rel": "via",
+      "href": "https://console.cloud.google.com/storage/browser/open-buildings-temporal-data/v1",
+      "type": "text/html",
+      "title": "The v1 folder of the open-buildings-temporal-data bucket (Cloud console)"
+    },
+    {
+      "rel": "canonical",
+      "href": "https://storage.googleapis.com/earthengine-stac/catalog/GOOGLE/GOOGLE_Research_open-buildings-temporal_v1.json",
+      "type": "application/json",
+      "title": "Google's own STAC record of the dataset (the Earth Engine catalog entry)"
+    },
+    {
+      "rel": "related",
+      "href": "https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings-temporal_v1",
+      "type": "text/html",
+      "title": "The same data as an Earth Engine image collection (needs a Google account)"
+    },
+    {
+      "rel": "related",
+      "href": "https://colab.research.google.com/github/google-research/google-research/blob/master/building_detection/open_buildings_temporal_download_region_geotiffs.ipynb",
+      "type": "text/html",
+      "title": "Google's notebook that lists the GeoTIFFs for a region"
+    },
+    {
+      "rel": "cite-as",
+      "href": "https://arxiv.org/abs/2310.11622",
+      "type": "text/html",
+      "title": "Sirko et al. 2023, High-Resolution Building and Road Detection from Sentinel-2"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2016/collection.json",
+      "type": "text/html",
+      "title": "Open Buildings Temporal 2016 in the Portolan data browser"
+    },
+    {
+      "rel": "vcs",
+      "href": "https://github.com/portolan-mirrors/open-buildings-temporal",
+      "type": "text/html",
+      "title": "Source repository"
+    },
+    {
+      "rel": "issues",
+      "href": "https://github.com/portolan-mirrors/open-buildings-temporal/issues",
+      "type": "text/html",
+      "title": "Report a problem"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/open-buildings-temporal",
+      "type": "text/html",
+      "title": "Hosting page on Source Cooperative"
+    },
+    {
+      "rel": "child",
+      "href": "./face-0/catalog.json",
+      "type": "application/json",
+      "title": "2016, S2 face 0"
+    },
+    {
+      "rel": "child",
+      "href": "./face-1/catalog.json",
+      "type": "application/json",
+      "title": "2016, S2 face 1"
+    },
+    {
+      "rel": "child",
+      "href": "./face-3/catalog.json",
+      "type": "application/json",
+      "title": "2016, S2 face 3"
+    },
+    {
+      "rel": "child",
+      "href": "./face-4/catalog.json",
+      "type": "application/json",
+      "title": "2016, S2 face 4"
+    },
+    {
+      "rel": "child",
+      "href": "./face-5/catalog.json",
+      "type": "application/json",
+      "title": "2016, S2 face 5"
+    }
+  ]
+}

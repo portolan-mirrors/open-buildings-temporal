@@ -1,0 +1,112 @@
+{
+  "type": "Catalog",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json"
+  ],
+  "id": "open-buildings-temporal-2023-face-1",
+  "title": "2023, S2 face 1",
+  "description": "The 2023 partitions in S2 face 1, the cube face centred on 90° E at the equator: South Asia, South-East Asia and the Indian Ocean: 13 S2 level-2 cells, 144,986 GeoTIFFs, spanning 45.0° E to 135.1° E, 26.5° S to 37.3° N. Each item is one cell's partition of the tile index. The grouping follows the S2 cells that name Google's manifests.",
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "../collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "Face README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Face agent guide"
+    },
+    {
+      "rel": "item",
+      "href": "./s2-21/s2-21.json",
+      "type": "application/geo+json",
+      "title": "2023 tiles in S2 cell 21"
+    },
+    {
+      "rel": "item",
+      "href": "./s2-23/s2-23.json",
+      "type": "application/geo+json",
+      "title": "2023 tiles in S2 cell 23"
+    },
+    {
+      "rel": "item",
+      "href": "./s2-25/s2-25.json",
+      "type": "application/geo+json",
+      "title": "2023 tiles in S2 cell 25"
+    },
+    {
+      "rel": "item",
+      "href": "./s2-2d/s2-2d.json",
+      "type": "application/geo+json",
+      "title": "2023 tiles in S2 cell 2d"
+    },
+    {
+      "rel": "item",
+      "href": "./s2-2f/s2-2f.json",
+      "type": "application/geo+json",
+      "title": "2023 tiles in S2 cell 2f"
+    },
+    {
+      "rel": "item",
+      "href": "./s2-31/s2-31.json",
+      "type": "application/geo+json",
+      "title": "2023 tiles in S2 cell 31"
+    },
+    {
+      "rel": "item",
+      "href": "./s2-33/s2-33.json",
+      "type": "application/geo+json",
+      "title": "2023 tiles in S2 cell 33"
+    },
+    {
+      "rel": "item",
+      "href": "./s2-35/s2-35.json",
+      "type": "application/geo+json",
+      "title": "2023 tiles in S2 cell 35"
+    },
+    {
+      "rel": "item",
+      "href": "./s2-37/s2-37.json",
+      "type": "application/geo+json",
+      "title": "2023 tiles in S2 cell 37"
+    },
+    {
+      "rel": "item",
+      "href": "./s2-39/s2-39.json",
+      "type": "application/geo+json",
+      "title": "2023 tiles in S2 cell 39"
+    },
+    {
+      "rel": "item",
+      "href": "./s2-3b/s2-3b.json",
+      "type": "application/geo+json",
+      "title": "2023 tiles in S2 cell 3b"
+    },
+    {
+      "rel": "item",
+      "href": "./s2-3d/s2-3d.json",
+      "type": "application/geo+json",
+      "title": "2023 tiles in S2 cell 3d"
+    },
+    {
+      "rel": "item",
+      "href": "./s2-3f/s2-3f.json",
+      "type": "application/geo+json",
+      "title": "2023 tiles in S2 cell 3f"
+    }
+  ]
+}

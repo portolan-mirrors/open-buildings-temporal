@@ -1,0 +1,201 @@
+{
+  "type": "Feature",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json"
+  ],
+  "id": "s2-97",
+  "collection": "open-buildings-temporal-2022",
+  "geometry": {
+    "coordinates": [
+      [
+        [
+          [-75.829, -44.171],
+          [-75.793, -37.605],
+          [-75.062, -37.589],
+          [-75.059, -36.187],
+          [-74.501, -36.175],
+          [-74.491, -36.065],
+          [-74.311, -36.061],
+          [-74.294, -34.055],
+          [-73.885, -34.039],
+          [-73.872, -33.926],
+          [-73.566, -33.922],
+          [-73.566, -31.859],
+          [-73.166, -31.842],
+          [-73.152, -31.728],
+          [-72.792, -31.722],
+          [-72.821, -26.007],
+          [-72.442, -25.982],
+          [-72.428, -25.868],
+          [-72.067, -25.86],
+          [-72.028, -21.528],
+          [-71.902, -21.515],
+          [-71.883, -21.398],
+          [-71.038, -21.412],
+          [-71.02, -21.3],
+          [-70.267, -21.308],
+          [-70.249, -21.194],
+          [-69.616, -21.227],
+          [-69.6, -21.117],
+          [-68.756, -21.119],
+          [-68.741, -21.007],
+          [-67.868, -21.004],
+          [-67.853, -20.892],
+          [-67.269, -20.887],
+          [-67.164, -31.32],
+          [-67.294, -31.341],
+          [-67.29, -31.571],
+          [-67.191, -31.588],
+          [-67.16, -33.156],
+          [-67.295, -33.178],
+          [-67.288, -35.185],
+          [-67.179, -42.799],
+          [-67.336, -42.816],
+          [-67.35, -42.932],
+          [-67.972, -42.94],
+          [-68.238, -42.988],
+          [-68.254, -43.106],
+          [-68.877, -43.134],
+          [-68.893, -43.248],
+          [-69.518, -43.248],
+          [-69.633, -43.266],
+          [-69.651, -43.384],
+          [-70.394, -43.403],
+          [-70.415, -43.517],
+          [-71.001, -43.508],
+          [-71.021, -43.646],
+          [-71.753, -43.63],
+          [-71.764, -43.728],
+          [-72.509, -43.747],
+          [-72.523, -43.858],
+          [-73.385, -43.873],
+          [-73.398, -43.982],
+          [-74.751, -44.075],
+          [-74.751, -44.169],
+          [-75.829, -44.171]
+        ]
+      ],
+      [
+        [
+          [-80.894, -34.306],
+          [-81.594, -34.294],
+          [-81.579, -33.379],
+          [-81.046, -33.378],
+          [-81.027, -33.262],
+          [-80.218, -33.316],
+          [-80.201, -33.204],
+          [-79.466, -33.254],
+          [-79.451, -33.202],
+          [-78.74, -33.191],
+          [-78.722, -33.135],
+          [-77.97, -33.12],
+          [-77.95, -33.235],
+          [-77.81, -33.242],
+          [-77.8, -34.73],
+          [-79.999, -34.931],
+          [-80.872, -34.935],
+          [-80.894, -34.306]
+        ]
+      ],
+      [
+        [
+          [-80.897, -26.005],
+          [-80.279, -26.001],
+          [-80.268, -25.89],
+          [-79.923, -25.886],
+          [-79.905, -25.971],
+          [-79.334, -25.967],
+          [-79.318, -26.082],
+          [-79.188, -26.094],
+          [-79.189, -26.892],
+          [-80.887, -26.934],
+          [-80.897, -26.005]
+        ]
+      ]
+    ],
+    "type": "MultiPolygon"
+  },
+  "bbox": [-81.525732, -44.11927, -67.231153, -20.957032],
+  "properties": {
+    "title": "2022 tiles in S2 cell 97",
+    "description": "The index partition for S2 level-2 cell `97` in 2022: 13,316 GeoTIFFs (0.34 TB in Google's bucket) in EPSG:32717, EPSG:32718, EPSG:32719. Each row is one STAC item that links one GeoTIFF where it sits. The geometry is a simplified outline that covers every tile.",
+    "datetime": "2022-06-30T07:00:00Z",
+    "start_datetime": "2022-01-01T08:00:00Z",
+    "end_datetime": "2022-12-27T08:00:00Z",
+    "updated": "2026-12-25T01:00:00Z",
+    "table:row_count": 13316,
+    "table:primary_geometry": "geometry",
+    "obt:s2_cell": "97",
+    "obt:proj_codes": [
+      "EPSG:32717",
+      "EPSG:32718",
+      "EPSG:32719"
+    ],
+    "obt:upstream_bytes": 336761924106
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "collection",
+      "href": "../../collection.json",
+      "type": "application/json"
+    }
+  ],
+  "assets": {
+    "data": {
+      "href": "../../index/s2_cell=97/items.parquet",
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "data"
+      ],
+      "title": "Tile index partition, 2022, S2 cell 97 (STAC-GeoParquet)",
+      "description": "One row per GeoTIFF: its footprint, CRS, transform, dates, and URL.",
+      "file:size": 5328422,
+      "file:checksum": "1220a951d6405bb10217d2dbc13d36b186d243ed638eea3c6816e782352df4a61055"
+    },
+    "manifest-32717": {
+      "href": "https://storage.googleapis.com/open-buildings-temporal-data/v1/manifests/97_EPSG_32717_2022_06_30.json",
+      "type": "application/json",
+      "roles": [
+        "metadata"
+      ],
+      "title": "Publisher's manifest 97_EPSG_32717_2022_06_30.json",
+      "description": "Google's Earth Engine ingestion manifest for the tiles of this cell in EPSG:32717: each GeoTIFF's URI and affine transform, and the band list.",
+      "file:size": 177591,
+      "file:checksum": "d50110e1f35848dd96718e6edc89237b7f604e"
+    },
+    "manifest-32718": {
+      "href": "https://storage.googleapis.com/open-buildings-temporal-data/v1/manifests/97_EPSG_32718_2022_06_30.json",
+      "type": "application/json",
+      "roles": [
+        "metadata"
+      ],
+      "title": "Publisher's manifest 97_EPSG_32718_2022_06_30.json",
+      "description": "Google's Earth Engine ingestion manifest for the tiles of this cell in EPSG:32718: each GeoTIFF's URI and affine transform, and the band list.",
+      "file:size": 1303303,
+      "file:checksum": "d50110b1c9cefe5b640abb35b6f274ee815ad6"
+    },
+    "manifest-32719": {
+      "href": "https://storage.googleapis.com/open-buildings-temporal-data/v1/manifests/97_EPSG_32719_2022_06_30.json",
+      "type": "application/json",
+      "roles": [
+        "metadata"
+      ],
+      "title": "Publisher's manifest 97_EPSG_32719_2022_06_30.json",
+      "description": "Google's Earth Engine ingestion manifest for the tiles of this cell in EPSG:32719: each GeoTIFF's URI and affine transform, and the band list.",
+      "file:size": 3436492,
+      "file:checksum": "d50110dda707de7ee97b3a0c424ece10bc2436"
+    }
+  }
+}

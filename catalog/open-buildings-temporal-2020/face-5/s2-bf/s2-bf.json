@@ -1,0 +1,224 @@
+{
+  "type": "Feature",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json"
+  ],
+  "id": "s2-bf",
+  "collection": "open-buildings-temporal-2020",
+  "geometry": {
+    "coordinates": [
+      [
+        [
+          [-58.511, -51.833],
+          [-58.515, -51.611],
+          [-58.677, -51.608],
+          [-58.688, -51.495],
+          [-58.867, -51.486],
+          [-58.85, -51.024],
+          [-58.67, -51.02],
+          [-58.646, -50.907],
+          [-57.848, -50.916],
+          [-57.832, -51.028],
+          [-57.307, -51.032],
+          [-57.296, -51.143],
+          [-57.132, -51.145],
+          [-57.118, -51.258],
+          [-56.939, -51.265],
+          [-56.934, -51.444],
+          [-56.778, -51.448],
+          [-56.769, -51.557],
+          [-56.597, -51.56],
+          [-56.588, -51.668],
+          [-56.416, -51.671],
+          [-56.406, -51.781],
+          [-56.227, -51.786],
+          [-56.215, -52.122],
+          [-56.404, -52.14],
+          [-56.419, -52.256],
+          [-56.769, -52.257],
+          [-56.785, -52.37],
+          [-57.797, -52.367],
+          [-57.812, -52.252],
+          [-57.998, -52.24],
+          [-57.996, -52.026],
+          [-58.174, -52.016],
+          [-58.173, -51.839],
+          [-58.511, -51.833]
+        ]
+      ],
+      [
+        [
+          [-66.462, -44.216],
+          [-66.469, -44.103],
+          [-66.623, -44.092],
+          [-66.612, -43.802],
+          [-66.718, -43.799],
+          [-66.728, -43.693],
+          [-66.875, -43.692],
+          [-66.886, -43.583],
+          [-67.039, -43.578],
+          [-67.052, -43.313],
+          [-67.154, -43.309],
+          [-67.162, -43.204],
+          [-67.302, -43.205],
+          [-67.317, -43.092],
+          [-67.473, -43.085],
+          [-67.481, -42.51],
+          [-66.879, -42.497],
+          [-66.876, -42.401],
+          [-66.653, -42.327],
+          [-66.103, -42.314],
+          [-66.1, -42.217],
+          [-65.869, -42.149],
+          [-65.465, -42.158],
+          [-65.447, -42.051],
+          [-64.566, -41.984],
+          [-64.55, -41.873],
+          [-63.822, -41.799],
+          [-63.804, -41.682],
+          [-63.414, -41.684],
+          [-63.394, -41.799],
+          [-63.239, -41.811],
+          [-63.238, -42.022],
+          [-63.104, -42.024],
+          [-63.091, -42.14],
+          [-62.918, -42.164],
+          [-62.909, -42.269],
+          [-62.763, -42.273],
+          [-62.755, -42.493],
+          [-62.619, -42.494],
+          [-62.606, -42.608],
+          [-62.448, -42.62],
+          [-62.456, -42.965],
+          [-62.757, -42.969],
+          [-62.769, -43.081],
+          [-63.016, -43.082],
+          [-63.016, -43.185],
+          [-62.88, -43.186],
+          [-62.867, -43.3],
+          [-62.709, -43.31],
+          [-62.717, -43.658],
+          [-63.023, -43.661],
+          [-63.039, -43.77],
+          [-63.826, -43.848],
+          [-63.844, -43.965],
+          [-64.132, -43.962],
+          [-64.131, -43.98],
+          [-63.981, -43.986],
+          [-63.978, -44.211],
+          [-63.818, -44.231],
+          [-63.838, -44.569],
+          [-64.147, -44.568],
+          [-64.165, -44.681],
+          [-64.419, -44.678],
+          [-64.418, -44.697],
+          [-64.262, -44.706],
+          [-64.263, -44.926],
+          [-64.102, -44.942],
+          [-64.125, -45.286],
+          [-64.437, -45.284],
+          [-64.457, -45.397],
+          [-65.355, -45.379],
+          [-65.361, -45.269],
+          [-65.507, -45.264],
+          [-65.515, -45.151],
+          [-65.674, -45.138],
+          [-65.665, -44.849],
+          [-65.836, -44.844],
+          [-65.843, -44.732],
+          [-65.988, -44.727],
+          [-65.995, -44.614],
+          [-66.152, -44.602],
+          [-66.143, -44.339],
+          [-66.315, -44.332],
+          [-66.32, -44.222],
+          [-66.462, -44.216]
+        ]
+      ]
+    ],
+    "type": "MultiPolygon"
+  },
+  "bbox": [-67.418874, -52.300234, -56.286001, -41.751978],
+  "properties": {
+    "title": "2020 tiles in S2 cell bf",
+    "description": "The index partition for S2 level-2 cell `bf` in 2020: 890 GeoTIFFs (0.02 TB in Google's bucket) in EPSG:32719, EPSG:32720, EPSG:32721. Each row is one STAC item that links one GeoTIFF where it sits. The geometry is a simplified outline that covers every tile.",
+    "datetime": "2020-06-30T07:00:00Z",
+    "start_datetime": "2020-01-02T08:00:00Z",
+    "end_datetime": "2020-12-27T08:00:00Z",
+    "updated": "2026-12-25T01:00:00Z",
+    "table:row_count": 890,
+    "table:primary_geometry": "geometry",
+    "obt:s2_cell": "bf",
+    "obt:proj_codes": [
+      "EPSG:32719",
+      "EPSG:32720",
+      "EPSG:32721"
+    ],
+    "obt:upstream_bytes": 19016396074
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "collection",
+      "href": "../../collection.json",
+      "type": "application/json"
+    }
+  ],
+  "assets": {
+    "data": {
+      "href": "../../index/s2_cell=bf/items.parquet",
+      "type": "application/vnd.apache.parquet",
+      "roles": [
+        "data"
+      ],
+      "title": "Tile index partition, 2020, S2 cell bf (STAC-GeoParquet)",
+      "description": "One row per GeoTIFF: its footprint, CRS, transform, dates, and URL.",
+      "file:size": 378466,
+      "file:checksum": "12202f99f723026c89e037e3dd3172641739ca3ea55b6a68de4e5d903348762c7480"
+    },
+    "manifest-32719": {
+      "href": "https://storage.googleapis.com/open-buildings-temporal-data/v1/manifests/bf_EPSG_32719_2020_06_30.json",
+      "type": "application/json",
+      "roles": [
+        "metadata"
+      ],
+      "title": "Publisher's manifest bf_EPSG_32719_2020_06_30.json",
+      "description": "Google's Earth Engine ingestion manifest for the tiles of this cell in EPSG:32719: each GeoTIFF's URI and affine transform, and the band list.",
+      "file:size": 51151,
+      "file:checksum": "d50110dffc9dc2139879cf71f50e8ea31a1caa"
+    },
+    "manifest-32720": {
+      "href": "https://storage.googleapis.com/open-buildings-temporal-data/v1/manifests/bf_EPSG_32720_2020_06_30.json",
+      "type": "application/json",
+      "roles": [
+        "metadata"
+      ],
+      "title": "Publisher's manifest bf_EPSG_32720_2020_06_30.json",
+      "description": "Google's Earth Engine ingestion manifest for the tiles of this cell in EPSG:32720: each GeoTIFF's URI and affine transform, and the band list.",
+      "file:size": 238738,
+      "file:checksum": "d5011029cd543e6b386094f0abbcbb6e2b538b"
+    },
+    "manifest-32721": {
+      "href": "https://storage.googleapis.com/open-buildings-temporal-data/v1/manifests/bf_EPSG_32721_2020_06_30.json",
+      "type": "application/json",
+      "roles": [
+        "metadata"
+      ],
+      "title": "Publisher's manifest bf_EPSG_32721_2020_06_30.json",
+      "description": "Google's Earth Engine ingestion manifest for the tiles of this cell in EPSG:32721: each GeoTIFF's URI and affine transform, and the band list.",
+      "file:size": 41583,
+      "file:checksum": "d501109df7227f5de121a21224cbfaeaa4cb64"
+    }
+  }
+}

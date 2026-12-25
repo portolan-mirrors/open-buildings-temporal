@@ -1,0 +1,52 @@
+{
+  "type": "Catalog",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json"
+  ],
+  "id": "open-buildings-temporal-2016-face-5",
+  "title": "2016, S2 face 5",
+  "description": "The 2016 partitions in S2 face 5, the cube face centred on the South Pole: the southern tips of South America and Africa: 3 S2 level-2 cells, 12,107 GeoTIFFs, spanning 77.4° W to 39.6° E, 56.5° S to 41.8° S. Each item is one cell's partition of the tile index. The grouping follows the S2 cells that name Google's manifests.",
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "parent",
+      "href": "../collection.json",
+      "type": "application/json"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "Face README"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "Face agent guide"
+    },
+    {
+      "rel": "item",
+      "href": "./s2-b5/s2-b5.json",
+      "type": "application/geo+json",
+      "title": "2016 tiles in S2 cell b5"
+    },
+    {
+      "rel": "item",
+      "href": "./s2-bd/s2-bd.json",
+      "type": "application/geo+json",
+      "title": "2016 tiles in S2 cell bd"
+    },
+    {
+      "rel": "item",
+      "href": "./s2-bf/s2-bf.json",
+      "type": "application/geo+json",
+      "title": "2016 tiles in S2 cell bf"
+    }
+  ]
+}
