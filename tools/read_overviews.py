@@ -1,0 +1,123 @@
+"""Read one internal overview level of every tile, one .npy per manifest.
+
+usage: read_overviews.py TILES.parquet OUT_DIR [--level 4] [--years 2016,2017]
+                         [--concurrency 64] [--reverse]
+
+Writes OUT_DIR/<manifest>.npy with shape (n_tiles, 3, w, w) float32, rows in
+the order of tiles.parquet within that manifest, and <manifest>.done. A rerun
+skips manifests that are done. Two range GETs per tile: the level's block
+table (24 bytes at a fixed position, see tools/tiff_overview.py), then its
+three blocks. A tile whose block table looks wrong is re-read with a full
+header parse. Downloads are anonymous and free to the reader.
+"""
+
+import argparse
+import asyncio
+import os
+import struct
+import sys
+
+import aiohttp
+import numpy as np
+import pyarrow.parquet as pq
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tiff_overview import LEVEL_WIDTHS, decode_block, read_ifds  # noqa: E402
+
+BASE = "https://storage.googleapis.com/open-buildings-temporal-data/"
+# Byte offsets of each overview level's TileOffsets array in the v1 layout.
+FIXED_OFFSETS_AT = {4: 61352, 5: 61376}
+
+
+async def get(session, url, a, b, tries=6):
+    for i in range(tries):
+        try:
+            async with session.get(url, headers={"Range": f"bytes={a}-{b}"}) as r:
+                if r.status in (200, 206):
+                    return await r.read()
+                if r.status in (429, 500, 502, 503, 504):
+                    raise aiohttp.ClientError(f"HTTP {r.status}")
+                raise RuntimeError(f"{url}: HTTP {r.status}")
+        except (aiohttp.ClientError, asyncio.TimeoutError):
+            if i == tries - 1:
+                raise
+            await asyncio.sleep(0.5 * 2 ** i)
+
+
+async def read_tile(session, path, level):
+    url = BASE + path
+    w = LEVEL_WIDTHS[level]
+    at = FIXED_OFFSETS_AT[level]
+    table = await get(session, url, at, at + 23)
+    offs = struct.unpack_from("<3I", table, 0)
+    cnts = struct.unpack_from("<3I", table, 12)
+    try:
+        if not all(0 < c < 4_000_000 for c in cnts):
+            raise ValueError("implausible block sizes")
+        lo, hi = min(offs), max(o + c for o, c in zip(offs, cnts))
+        blob = await get(session, url, lo, hi - 1)
+        return np.stack([decode_block(blob[o - lo:o - lo + c], w) for o, c in zip(offs, cnts)])
+    except (ValueError, Exception) as e:  # fall back to a full header parse
+        head = await get(session, url, 0, 65535)
+        ifd = read_ifds(head)[level]
+        if ifd["width"] != w:
+            raise RuntimeError(f"{path}: level {level} is {ifd['width']} px, not {w}") from e
+        offs = struct.unpack_from("<3I", head, ifd["offsets_at"])
+        cnts = struct.unpack_from("<3I", head, ifd["counts_at"])
+        out = []
+        for o, c in zip(offs, cnts):
+            out.append(decode_block(await get(session, url, o, o + c - 1), w))
+        return np.stack(out)
+
+
+async def run_manifest(session, sem, paths, level):
+    async def one(p):
+        async with sem:
+            return await read_tile(session, p, level)
+    return await asyncio.gather(*(one(p) for p in paths))
+
+
+async def main_async(args):
+    t = pq.read_table(args.tiles, columns=["path", "manifest", "year"]).to_pandas()
+    if args.years:
+        t = t[t.year.isin([int(y) for y in args.years.split(",")])]
+    if args.manifests:
+        t = t[t.manifest.isin(args.manifests.split(","))]
+    os.makedirs(args.out, exist_ok=True)
+    sem = asyncio.Semaphore(args.concurrency)
+    timeout = aiohttp.ClientTimeout(total=120)
+    conn = aiohttp.TCPConnector(limit=args.concurrency, ttl_dns_cache=300)
+    groups = list(t.groupby("manifest", sort=True))
+    if args.reverse:  # a second worker can start from the other end
+        groups.reverse()
+    async with aiohttp.ClientSession(timeout=timeout, connector=conn) as session:
+        for i, (man, g) in enumerate(groups):
+            done = os.path.join(args.out, man + ".done")
+            if os.path.exists(done):
+                continue
+            arrs = await run_manifest(session, sem, list(g.path), args.level)
+            if os.path.exists(done):  # the other worker finished it meanwhile
+                continue
+            tmp = os.path.join(args.out, f"{man}.{os.getpid()}.tmp.npy")
+            np.save(tmp, np.stack(arrs))
+            os.replace(tmp, os.path.join(args.out, man + ".npy"))
+            with open(done + f".{os.getpid()}", "w") as f:
+                f.write(f"{len(arrs)}\n")
+            os.replace(done + f".{os.getpid()}", done)
+            print(f"[{i + 1}/{len(groups)}] {man} {len(arrs)} tiles", flush=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("tiles")
+    ap.add_argument("out")
+    ap.add_argument("--level", type=int, default=4)
+    ap.add_argument("--years", default="")
+    ap.add_argument("--manifests", default="")
+    ap.add_argument("--concurrency", type=int, default=64)
+    ap.add_argument("--reverse", action="store_true", help="work from the last manifest backwards")
+    asyncio.run(main_async(ap.parse_args()))
+
+
+if __name__ == "__main__":
+    main()

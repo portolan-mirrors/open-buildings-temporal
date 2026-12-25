@@ -1,0 +1,12 @@
+# The build, the sync and the gates, as tested on the first build. CI installs these with pip.
+aiohttp==3.14.5
+boto3==1.45.8
+duckdb==2.0.1
+numpy==2.5.5
+pillow==13.0.0
+pyarrow==27.0.0
+pyflakes==4.1.0
+pyproj==3.8.0
+rasterio==1.5.2
+shapely==2.2.0
+stac-geoparquet==0.9.1
