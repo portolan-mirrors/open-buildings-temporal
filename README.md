@@ -58,6 +58,7 @@ on the root disk. Reads from Google's bucket are anonymous and free to the reade
 need rashid and stac-node-validator on `PATH`.
 
 ```bash
+set -e  # every step must succeed before the next, the layout check included
 W=../open-buildings-temporal-work; P=$W/.venv/bin/python
 python3 -m venv $W/.venv && $W/.venv/bin/pip install -r requirements.txt 'rashid>=0.5.2,<0.6.0'
 npm install --global stac-node-validator@2.0.0
@@ -73,7 +74,8 @@ $P tools/tile_table.py $W/manifests $W/manifests.jsonl $W/geotiffs.jsonl $W/tile
 $P tools/build_index.py $W/tiles.parquet $W/publish $W/build --workers 24
 # 3. Each GeoTIFF's 13 px overview: two range requests per file, about 25 minutes for all
 #    years with two readers per year (see tools/read_overviews.py --reverse). A manifest is
-#    skipped only when its cached array was read from exactly the same tiles and generations.
+#    skipped only when its .done marker names the fingerprint of the same tiles and generations
+#    and the array that fingerprint names exists (arrays are stored under their fingerprint).
 #    For a new release, first check that the tiles keep the fixed layout:
 $P tools/tiff_overview.py check $W/tiles.parquet
 for y in 2016 2017 2018 2019 2020 2021 2022 2023; do
@@ -108,7 +110,10 @@ env -u AWS_PROFILE $P tools/upload_data.py   # dry run
 env -u AWS_PROFILE $P tools/upload_data.py --confirm && env -u AWS_PROFILE $P tools/publish.py --confirm
 ```
 
-Data goes before metadata, so no published document points at a file that is not there yet.
+Data goes before metadata, so no published document points at a file that is not there yet. Then
+check the published catalog with rashid's byte checks, `rashid check
+https://data.source.coop/portolan-mirrors/open-buildings-temporal/catalog.json` (see
+[docs/conformance.md](docs/conformance.md)).
 Neither script deletes anything. `tools/remove_data.py LIST --confirm` deletes only two kinds of
 listed key: index partitions, and the generated face files (a partition item, or a face's catalog,
 README and AGENTS) of partitions that are gone. Run it last, after `publish.py` has published the
@@ -138,8 +143,10 @@ metadata that no longer names them.
 5. **Commit and verify.** A separate job, with `contents: write` and no cloud credentials, commits
    the regenerated `catalog/`, `tools/stats.json` and `tools/upstream.json`. A last job runs every
    documented query and recipe against the bucket. A failed run opens or updates one `sync-failure`
-   issue. `tools/upstream.json` advances only after the gates pass, so a failed run is retried
-   with the same due years the next week.
+   issue. `tools/upstream.json` advances only after the gates pass, so a run that fails before the
+   commit is retried with the same due years the next week. A failure after the commit (in the
+   verify job), or a year forced by hand, is not retried by itself: rerun `Sync` with
+   `force_years`.
 
 The weekly cadence fits a frozen release. Google uploaded v1 on 2024-10-31 and has not changed it
 since. The job re-enables itself each week so GitHub's 60-day inactivity rule cannot switch the

@@ -168,12 +168,13 @@ On the first build, 605,871 of the 653,444 locations have a GeoTIFF in all eight
 
 <!-- claim: exactly seven 2023 locations have more than one GeoTIFF, each exactly two, all from manifest 21_EPSG_32738_2023_06_30. A row returned disproves it.
 SELECT * FROM (
-  SELECT count(*) AS groups, max(n) AS most, count(DISTINCT m) AS manifests, min(m) AS manifest FROM (
-    SELECT "obt:location", count(*) AS n, min("obt:manifest") AS m, max("obt:manifest") AS m2
+  SELECT count(*) AS groups, max(n) AS most,
+         count(*) FILTER (WHERE m1 <> '21_EPSG_32738_2023_06_30' OR m2 <> '21_EPSG_32738_2023_06_30') AS elsewhere
+  FROM (
+    SELECT "obt:location", count(*) AS n, min("obt:manifest") AS m1, max("obt:manifest") AS m2
     FROM read_parquet('s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2023/index/*/items.parquet')
-    GROUP BY "obt:location" HAVING count(*) > 1)
-  WHERE m = m2)
-WHERE groups <> 7 OR most <> 2 OR manifests <> 1 OR manifest <> '21_EPSG_32738_2023_06_30'
+    GROUP BY "obt:location" HAVING count(*) > 1))
+WHERE groups <> 7 OR most <> 2 OR elsewhere <> 0
 -->
 
 <!-- claim: every GeoTIFF of every year is 25,000 px square at 0.5 m. A row returned disproves it.

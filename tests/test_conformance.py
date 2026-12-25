@@ -10,10 +10,12 @@ issue number is a debt. A silently widened allow-list is a lie about what this
 catalog conforms to.
 
 Runs with --no-data. The byte checks read every asset, which over remote hrefs
-makes CI slow and dependent on a third-party host being up. Run the full check
-yourself before publishing:
+makes CI slow and dependent on a third-party host being up, and this catalog's
+data files are staged outside catalog/. tests/test_items_parquet.py and
+tests/test_links.py check the staged bytes before a publish; after one, run
+the full check on the published catalog (see docs/conformance.md):
 
-    rashid check catalog/
+    rashid check https://data.source.coop/portolan-mirrors/open-buildings-temporal/catalog.json
 
 Fails when rashid is absent, or when its version is outside the required range.
 A skip reports a green run for a catalog that no validator read. The failure

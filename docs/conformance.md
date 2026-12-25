@@ -6,9 +6,19 @@ Conformance means passing [rashid](https://github.com/portolan-sdi/rashid), so i
 python3 tests/test_conformance.py
 ```
 
-The CI gate runs `rashid check catalog --no-data`, because the checkout has no data bytes. Before
-a publish, run the full check with the data staged, `rashid check catalog`, as
-`tests/test_conformance.py` asks. The gate fails on any error-severity finding whose rule is not listed below. It needs rashid
+The gate runs `rashid check catalog --no-data`: the data files are staged outside `catalog/` (in
+`data_dir`), so rashid's byte checks cannot find them in the tree, and CI has no bytes at all. The
+bytes are checked instead by `tests/test_items_parquet.py` (every partition and partition-item
+table: columns, GeoParquet metadata, row counts) and `tests/test_links.py` (every data href is a
+staged file the uploader accepts), both against the staged files, before anything is uploaded. After
+a publish, run rashid with its byte checks on the published catalog; it reads every asset, the 2.2
+GB index included:
+
+```bash
+rashid check https://data.source.coop/portolan-mirrors/open-buildings-temporal/catalog.json
+```
+
+The gate fails on any error-severity finding whose rule is not listed below. It needs rashid
 `>=0.5.2,<0.6.0` (reviewed with its bundled Portolan v0.3.0 rules). It fails when rashid is
 absent. `tests/test_stac_valid.py` checks STAC schemas and declared extensions with
 `stac-node-validator` 2.0.0.
