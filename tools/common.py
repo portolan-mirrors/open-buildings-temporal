@@ -44,3 +44,8 @@ def item_id(path: str) -> str:
 
 def tile_extensions():
     return [PROJ_EXT, FILE_EXT, ALT_EXT, RASTER_EXT]
+
+
+def face_of(token):
+    """The S2 cube face (0 to 5) of an S2 cell token: the top three bits of its id."""
+    return int(token.ljust(16, "0"), 16) >> 61

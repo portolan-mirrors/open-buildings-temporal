@@ -47,7 +47,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import upstream  # noqa: E402
-from common import BUCKET_HTTPS, YEARS, collection_id  # noqa: E402
+from common import BUCKET_HTTPS, YEARS, collection_id, face_of  # noqa: E402
 
 STATS = os.path.join(HERE, "stats.json")
 
@@ -72,9 +72,11 @@ def diff(old, new):
     # One notice per folder, so each keeps its key when others come and go.
     for key in ("top_level", "v1_folders"):
         for folder in sorted(set(new[key]) - set(old[key])):
-            notices.append(f"new folder in the bucket: {folder}. A new release? Review it by hand.")
+            # The wording of the single-folder notices from before the split,
+            # so their keys (and any acknowledgement) carry over.
+            notices.append(f"new folder(s) in the bucket: {folder}. A new release? Review it by hand.")
         for folder in sorted(set(old[key]) - set(new[key])):
-            notices.append(f"folder gone from the bucket: {folder}.")
+            notices.append(f"folder(s) gone from the bucket: {folder}.")
     changes = {}
     for name in sorted(set(old["manifests"]) | set(new["manifests"])):
         a, b = old["manifests"].get(name), new["manifests"].get(name)
@@ -161,11 +163,6 @@ def collect_changed(data, changed, due, redraw):
                 os.link(src, dst)
                 out.append(rel)
     return sorted(out)
-
-
-def face_of(token):
-    """The S2 face of a cell token (the same rule as tools/make_catalog.py)."""
-    return int(token.ljust(16, "0"), 16) >> 61
 
 
 def removed_partitions(before, after, due):

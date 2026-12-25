@@ -156,9 +156,8 @@ check(f"removed partitions listed: {gone}", gone == [
 ])
 check("the same keys on a retry", sync.removed_partitions(before, after, due=[2019]) == gone)
 check("untouched years are never listed", sync.removed_partitions(before, {}, due=[2016]) == [])
-import make_catalog  # noqa: E402
-check("face rule matches make_catalog", all(sync.face_of(c) == make_catalog.face_of(c)
-                                            for c in ("01", "1f", "21", "67", "85", "9b", "a1")))
+check("face rule", [sync.face_of(c) for c in ("01", "1f", "21", "67", "85", "9b", "b5")]
+      == [0, 0, 1, 3, 4, 4, 5])
 with tempfile.TemporaryDirectory() as tmp:
     good = Path(tmp) / "ok.txt"
     good.write_text("\n".join(gone) + "\n")
@@ -330,6 +329,13 @@ with tempfile.TemporaryDirectory() as tmp:
     check("three notices, three keys", len(notices) == 3 and len({n["key"] for n in notices}) == 3)
     check("a notice keeps its key when another appears",
           sync.notice_key(alone[0]) in {n["key"] for n in notices})
+
+# Removed folders: one notice each, keyed stably.
+gone_two = sync.diff(STATE, {**STATE, "v1_folders": []})[1]
+gone_one = sync.diff(STATE, {**STATE, "v1_folders": ["v1/manifests/"]})[1]
+check("two removed folders, two notices", len(gone_two) == 2 and all("gone" in n for n in gone_two))
+check("a removal keeps its key when the other is absent",
+      [sync.notice_key(n) for n in gone_one][0] in {sync.notice_key(n) for n in gone_two})
 
 if fails:
     print("\n".join(f"error  {f}" for f in fails))

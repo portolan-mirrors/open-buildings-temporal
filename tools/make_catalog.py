@@ -23,7 +23,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (  # noqa: E402
     BUCKET_HTTPS, FILE_EXT, HUMAN_BASE, PROJ_EXT, md5_multihash, PUBLIC_BASE, RASTER_EXT, S3_BASE,
-    SLUG, YEARS, collection_id,
+    SLUG, YEARS, collection_id, face_of,
 )
 from bands import bands_json  # noqa: E402
 from ramp import CHANGE_RAMP, DENSITY_RAMP  # noqa: E402
@@ -59,7 +59,7 @@ FACES = {
     1: "centred on 90° E at the equator: South Asia, South-East Asia and the Indian Ocean",
     3: "centred on 180° at the equator: the western Pacific",
     4: "centred on 90° W at the equator: Latin America and the Caribbean",
-    5: "centred on the South Pole: the southern tips of South America and Africa",
+    5: "centred on the South Pole: southern South America and islands of the southern Indian Ocean",
 }
 
 # Each card frames a different region so the year cards do not look alike.
@@ -74,10 +74,6 @@ THUMB_FRAMES = {
     2022: (106.0, 15.0, 14.0, "Vietnam, Cambodia and Thailand"),
     2023: (-45.5, -22.5, 10.0, "São Paulo, Rio de Janeiro and Minas Gerais"),
 }
-
-def face_of(token):
-    return int(token.ljust(16, "0"), 16) >> 61
-
 
 def fmt(n):
     return f"{n:,}"
