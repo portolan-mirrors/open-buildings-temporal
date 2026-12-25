@@ -94,14 +94,21 @@ for year in (2016, 2023):
     href, crs = con.execute(f"""
         SELECT assets.data.href, "proj:code"
         FROM read_parquet('{S3}/open-buildings-temporal-{year}/index/s2_cell=19/items.parquet')
-        WHERE ST_Contains(geometry, ST_Point({lon}, {lat}))""").fetchone()
+        WHERE ST_Contains(geometry, ST_Point({lon}, {lat}))
+        ORDER BY id LIMIT 1""").fetchone()  # tiles overlap: pick one, repeatably
     x, y = Transformer.from_crs("OGC:CRS84", crs, always_xy=True).transform(lon, lat)
     with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"):
         with rasterio.open(href) as src:
-            count, height, presence = src.read(window=from_bounds(x - 500, y - 500, x + 500, y + 500, src.transform))
-    built = presence >= 0.34
-    print(year, f"built share {built.mean():.3f}", f"mean height {height[built].mean():.2f} m",
-          f"buildings {count.sum():.0f}")
+            win = from_bounds(x - 500, y - 500, x + 500, y + 500, src.transform)
+            count, height, presence = src.read(window=win, boundless=True, fill_value=-99)
+    valid = (count != -99) & (height != -99) & (presence != -99)  # -99 is nodata
+    if not valid.any():
+        print(year, "no data in the window")
+        continue
+    built = valid & (presence >= 0.34)
+    mean_h = f"{height[built].mean():.2f} m" if built.any() else "n/a"
+    print(year, f"built share {built.sum() / valid.sum():.3f}", f"mean height {mean_h}",
+          f"buildings {count[valid].sum():.0f}")
 ```
 
 `tests/test_recipes.py` in the source repository runs this block. Its output on the first build:
@@ -159,18 +166,20 @@ On the first build, 605,871 of the 653,444 locations have a GeoTIFF in all eight
 - **Seven 2023 locations have two GeoTIFFs**, under two directories of manifest
   `21_EPSG_32738_2023_06_30`. Both are in the index, with different ids.
 
-<!-- claim: exactly seven 2023 locations have two GeoTIFFs. A row returned disproves it.
-SELECT n FROM (
-  SELECT count(*) AS n FROM (
-    SELECT "obt:location"
-    FROM read_parquet('s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2023/index/s2_cell=21/items.parquet')
-    GROUP BY "obt:location" HAVING count(*) > 1))
-WHERE n <> 7
+<!-- claim: exactly seven 2023 locations have more than one GeoTIFF, each exactly two, all from manifest 21_EPSG_32738_2023_06_30. A row returned disproves it.
+SELECT * FROM (
+  SELECT count(*) AS groups, max(n) AS most, count(DISTINCT m) AS manifests, min(m) AS manifest FROM (
+    SELECT "obt:location", count(*) AS n, min("obt:manifest") AS m, max("obt:manifest") AS m2
+    FROM read_parquet('s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2023/index/*/items.parquet')
+    GROUP BY "obt:location" HAVING count(*) > 1)
+  WHERE m = m2)
+WHERE groups <> 7 OR most <> 2 OR manifests <> 1 OR manifest <> '21_EPSG_32738_2023_06_30'
 -->
 
-<!-- claim: every GeoTIFF is 25,000 px square at 0.5 m. A row returned disproves it.
-SELECT id FROM read_parquet('s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-2016/index/s2_cell=19/items.parquet')
-WHERE "proj:shape" <> [25000, 25000] OR "proj:transform"[1] <> 0.5
+<!-- claim: every GeoTIFF of every year is 25,000 px square at 0.5 m. A row returned disproves it.
+SELECT id FROM read_parquet('s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal/open-buildings-temporal-*/index/*/items.parquet')
+WHERE "proj:shape" <> [25000, 25000] OR "proj:transform"[1] <> 0.5 OR "proj:transform"[5] <> -0.5
+LIMIT 1
 -->
 
 ## CRS
