@@ -1,0 +1,234 @@
+name: Sync
+
+# Keeps the mirror current with Google's bucket. See "How this mirror stays
+# current" in README.md and the docstring of tools/sync.py.
+#
+# probe:   a handful of Cloud Storage JSON API requests. Most weeks it ends here.
+# rebuild: only when a manifest was added, removed or changed. Rebuilds the
+#          due years, gates the result, and publishes data before metadata.
+# commit:  a separate job with contents: write and no cloud credentials
+#          commits the regenerated metadata, tools/stats.json and
+#          tools/upstream.json.
+# verify:  runs the documented queries against the bucket.
+# report:  opens or comments on one issue when a run fails, and one issue
+#          when the probe sees a possible new release.
+
+on:
+  schedule:
+    # Weekly. v1 has not changed since its release on 2024-10-31, so weekly
+    # still catches a change or a new release within days.
+    - cron: "41 6 * * 2"
+  workflow_dispatch:
+    inputs:
+      force_years:
+        description: "Comma-separated years to rebuild even if unchanged, e.g. 2019"
+        default: ""
+      dry_run:
+        description: "Report what is due and stop before building"
+        type: boolean
+        default: false
+
+# One writer at a time.
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+      issues: write
+    outputs:
+      changed: ${{ steps.probe.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Probe Google's bucket
+        id: probe
+        env:
+          FORCE_YEARS: ${{ inputs.force_years }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(--probe-only --force-years "$FORCE_YEARS")
+          if [ "$DRY_RUN" = "true" ]; then args=(--dry-run --force-years "$FORCE_YEARS"); fi
+          python3 tools/sync.py "${args[@]}"
+
+      # A new folder in the bucket may be a new release. A person decides
+      # whether to mirror it, so the job only reports it, once.
+      - name: Report a possible new release
+        if: steps.probe.outputs.notice != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTICE: ${{ steps.probe.outputs.notice }}
+        run: |
+          n=$(gh issue list --repo "${{ github.repository }}" --state open --label upstream-notice \
+                --json number --jq '.[0].number')
+          if [ -z "$n" ]; then
+            gh label create upstream-notice --repo "${{ github.repository }}" --force --color 0E8A16
+            gh issue create --repo "${{ github.repository }}" --label upstream-notice \
+              --title "Upstream change to review" --body "$NOTICE"
+          fi
+
+      # GitHub disables a schedule after 60 days with no repository activity,
+      # and a frozen release gives the job nothing to commit. Re-enabling the
+      # workflow keeps the schedule alive without a commit.
+      - name: Keep the schedule alive
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable sync.yml --repo "${{ github.repository }}"
+
+  rebuild:
+    needs: probe
+    if: needs.probe.outputs.changed == 'probe'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      changed: ${{ steps.sync.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Install the build tools
+        run: |
+          python -m pip install -r requirements.txt 'rashid>=0.5.2,<0.6.0'
+          npm install --global stac-node-validator@2.0.0
+
+      # Reads only from Google's public bucket; no credentials yet.
+      - name: Rebuild the due years
+        id: sync
+        env:
+          FORCE_YEARS: ${{ inputs.force_years }}
+        run: python3 tools/sync.py --force-years "$FORCE_YEARS" --work "$RUNNER_TEMP/work"
+
+      # The checked-in config publishes through data.source.coop with the
+      # maintainer's Source Cooperative login. CI writes the same objects
+      # through the bucket behind it, with the org-wide role.
+      - name: Point the publisher at the bucket behind Source Cooperative
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          sed -i 's#^write_prefix: .*#write_prefix: s3://us-west-2.opendata.source.coop/portolan-mirrors/open-buildings-temporal#' catalog.publish.yaml
+          sed -i '/^profile:/d' catalog.publish.yaml
+
+      - name: Assume the Source Cooperative write role
+        if: steps.sync.outputs.changed == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::939788573396:role/source-coop-portolan-mirrors
+          role-session-name: ${{ github.event.repository.name }}-${{ github.run_id }}
+          aws-region: us-west-2
+
+      # Only what this run rebuilt (tools/sync.py's hard-linked tree), with
+      # --force: a rebuilt partition can keep its size, and the uploader
+      # skips a multipart object of unchanged size. Data before metadata.
+      - name: Upload the rebuilt data, then the metadata
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          CHANGED_DIR: ${{ steps.sync.outputs.changed_dir }}
+        run: |
+          python3 tools/upload_data.py --confirm --force --data-dir "$CHANGED_DIR"
+          python3 tools/publish.py --confirm
+
+      # Straight after the publish, so a later failure cannot lose the
+      # metadata that now matches the bucket.
+      - name: Keep the regenerated metadata
+        if: steps.sync.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: synced-metadata
+          include-hidden-files: true
+          path: |
+            catalog/
+            tools/stats.json
+            tools/upstream.json
+
+  commit:
+    needs: rebuild
+    if: needs.rebuild.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # The artifact is the whole regenerated catalog/, so clearing the
+      # checkout's copy first lets a removed partition leave git too.
+      - name: Clear the generated tree
+        run: rm -rf catalog
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: synced-metadata
+
+      - name: Commit what was published
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A catalog tools/stats.json tools/upstream.json
+          git diff --cached --quiet && exit 0
+          git commit -m "chore(sync): update from Google's bucket (run ${{ github.run_id }})"
+          git push
+
+  # After the commit, so a failed check here leaves git matching the bucket.
+  verify:
+    needs: commit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Run the documented queries and recipes against the bucket
+        env:
+          CI_LIGHT: "1"
+          OBT_QUERY_REMOTE: "1"
+        run: |
+          python -m pip install -r requirements.txt
+          python3 tests/test_queries.py
+          python3 tests/test_recipes.py
+
+  report:
+    needs: [probe, rebuild, commit, verify]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the sync failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          n=$(gh issue list --repo "${{ github.repository }}" --state open --label sync-failure \
+                --json number --jq '.[0].number')
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --repo "${{ github.repository }}" --body "Failed again: $RUN"
+          else
+            gh label create sync-failure --repo "${{ github.repository }}" --force --color B60205
+            gh issue create --repo "${{ github.repository }}" --label sync-failure \
+              --title "Sync failed" --body "The weekly sync failed: $RUN"
+          fi
