@@ -45,7 +45,9 @@ CI_LIGHT = os.environ.get("CI_LIGHT") == "1"
 
 
 def is_remote(href: str) -> bool:
-    return "://" in href or href.startswith(("#", "mailto:"))
+    """True for an absolute URL or a fragment-only reference, judged on the parsed href."""
+    parts = urlsplit(href)
+    return bool(parts.scheme or parts.netloc) or (not parts.path and bool(parts.fragment))
 
 
 def stac_documents() -> list[Path]:
@@ -80,13 +82,16 @@ def resolve(path: Path, href: str, staged_ok: bool) -> str | None:
     does not exist at all is skipped; anything else there is an error.
     """
     url_path = href_path(href)
-    if not url_path or url_path.endswith("/"):
+    last = url_path.rsplit("/", 1)[-1]
+    if not url_path or url_path.endswith("/") or last in (".", ".."):
         return "names a directory, not a file"
     doc_key = path.relative_to(BASE).as_posix()
     key = posixpath.normpath(posixpath.join(posixpath.dirname(doc_key), url_path))
     if key == ".." or key.startswith("../") or posixpath.isabs(key):
         return "points outside the published tree"
     rel = Path(key)
+    if key in (".", "") or not rel.parts:
+        return "names a directory, not a file"
     if not is_publishable(rel):
         return "points at a file the publisher skips"
     why = walk(BASE, rel)
@@ -169,6 +174,10 @@ def selftest() -> None:
             (True, "./items.parquet/", "directory"),
             (True, "./items.parquet#frag", None),
             (True, "../flat/items.parquet", "not a directory"),
+            (False, "..", "directory"),
+            (False, ".", "directory"),
+            (False, "../README.md/.", "directory"),
+            (False, "./missing.json?source=https://example.org", "not a file in the tree"),
         ]
         for light in (False, True):
             CI_LIGHT = light
@@ -179,6 +188,10 @@ def selftest() -> None:
                 if (got is None) != (want is None) or (want and want not in (got or "")):
                     errors.append(f"selftest (CI_LIGHT={light}): {href} gave {got!r}, wanted {want!r}")
     BASE, DATA, CI_LIGHT = saved
+    for href, want in (("https://example.org/x.json", True), ("#frag", True), ("mailto:a@b.org", True),
+                       ("./missing.json?source=https://example.org", False), ("./a.json#b", False)):
+        if is_remote(href) != want:
+            errors.append(f"selftest: is_remote({href!r}) is not {want}")
 
 
 selftest()
