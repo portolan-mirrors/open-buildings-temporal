@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import os
 import posixpath
+from urllib.parse import urlsplit
 import sys
 from pathlib import Path
 
@@ -78,34 +79,60 @@ def resolve(path: Path, href: str, staged_ok: bool) -> str | None:
     regular file the data uploader accepts. Under CI_LIGHT a staged path that
     does not exist at all is skipped; anything else there is an error.
     """
+    url_path = href_path(href)
+    if not url_path or url_path.endswith("/"):
+        return "names a directory, not a file"
     doc_key = path.relative_to(BASE).as_posix()
-    key = posixpath.normpath(posixpath.join(posixpath.dirname(doc_key), href.split("#")[0]))
+    key = posixpath.normpath(posixpath.join(posixpath.dirname(doc_key), url_path))
     if key == ".." or key.startswith("../") or posixpath.isabs(key):
         return "points outside the published tree"
     rel = Path(key)
     if not is_publishable(rel):
         return "points at a file the publisher skips"
-    target = BASE / rel
-    if target.is_symlink():
-        return "is a symlink, which the publisher refuses"
-    if target.is_file():
+    why = walk(BASE, rel)
+    if why is None:
         return None
-    if not staged_ok or not is_data_publishable(rel):
-        return "is not a file in the tree"
+    if why != "absent" or not staged_ok or not is_data_publishable(rel):
+        return "is not a file in the tree" if why == "absent" else why
     if DATA is None:
         return "skip" if CI_LIGHT else "is not in the tree, and no data_dir is configured"
-    staged = DATA
-    for part in ("", *rel.parts):
-        staged = staged / part if part else staged
-        if staged.is_symlink():
-            return "is staged through a symlink, which the uploader refuses"
-    if staged.is_file():
+    why = walk(DATA, rel, root_too=True)
+    if why is None:
         return None
-    if staged.exists():
-        return "is staged as something other than a regular file"
+    if why != "absent":
+        return f"is staged wrongly: {why}"
     if CI_LIGHT:
         return "skip"  # contained and uploadable; the bytes are not here
     return "is neither in the tree nor staged in data_dir"
+
+
+def href_path(href: str) -> str:
+    """The path of a relative href, without query or fragment."""
+    return urlsplit(href).path
+
+
+def walk(root: Path, rel: Path, root_too: bool = False) -> str | None:
+    """None when root/rel is a regular file reached without symlinks.
+
+    "absent" when some component does not exist; otherwise what is wrong (a
+    symlink, or a file where a directory must be, or a directory at the end).
+    """
+    p = root
+    steps = [p] if root_too else []
+    for part in rel.parts:
+        p = p / part
+        steps.append(p)
+    for i, step in enumerate(steps):
+        last = i == len(steps) - 1
+        if step.is_symlink():
+            return f"{step} is a symlink, which the publishers refuse"
+        if not step.exists():
+            return "absent"
+        if not last and not step.is_dir():
+            return f"{step} is not a directory"
+        if last and not step.is_file():
+            return f"{step} is not a regular file"
+    return None
 
 
 def selftest() -> None:
@@ -122,6 +149,10 @@ def selftest() -> None:
             (t / f).write_text("x")
         (t / "staging/c/link.tif").symlink_to(t / "outside/x.tif")
         (t / "staging/c/dir.tif").mkdir()
+        (t / "outside/styles").mkdir()
+        (t / "outside/styles/s.json").write_text("{}")
+        (t / "catalog/c/styles").symlink_to(t / "outside/styles")
+        (t / "staging/flat").write_text("a file where a directory must be")
         doc = BASE / "c/collection.json"
         cases = [
             (False, "../README.md", None),
@@ -130,9 +161,14 @@ def selftest() -> None:
             (True, "./items.parquet", None),
             (True, "./archive.zip", "not a file in the tree"),
             (True, "./link.tif", "symlink"),
-            (True, "./dir.tif", "other than a regular file"),
+            (True, "./dir.tif", "not a regular file"),
             (True, "./missing.tif", "neither"),
             (False, "./missing.tif", "not a file in the tree"),
+            (False, "./styles/s.json", "symlink"),
+            (False, "../README.md/", "directory"),
+            (True, "./items.parquet/", "directory"),
+            (True, "./items.parquet#frag", None),
+            (True, "../flat/items.parquet", "not a directory"),
         ]
         for light in (False, True):
             CI_LIGHT = light
@@ -161,7 +197,7 @@ for path in documents:
         # so it may be staged like data. No other link may: structural links
         # must resolve inside the tree.
         why = resolve(path, href, staged_ok=link.get("rel") == "pmtiles"
-                      and href.lower().endswith(".pmtiles"))
+                      and href_path(href).lower().endswith(".pmtiles"))
         if why == "skip":
             skipped += 1
             continue
