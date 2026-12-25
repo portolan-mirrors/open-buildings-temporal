@@ -23,6 +23,7 @@ TESTS = [
     "test_queries.py",
     "test_recipes.py",
     "test_tiff_overview.py",
+    "test_make_overview.py",
     "test_build_index.py",
     "test_sync.py",
 ]

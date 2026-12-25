@@ -46,4 +46,53 @@ for k, (at, width, nxt) in enumerate(((8, 25000, 200), (200, 13, 0))):
 ifds = read_ifds(bytes(head))
 assert [i["width"] for i in ifds] == [25000, 13], ifds
 assert ifds[1]["offsets_at"] == 1100 and ifds[1]["predictor"] == 3 and ifds[1]["planar"] == 2
-print("OK: block decode and IFD parse")
+
+# check_layout: a matching sample passes; a changed width or offset fails.
+import io  # noqa: E402
+import tempfile  # noqa: E402
+import urllib.request  # noqa: E402
+from contextlib import redirect_stdout  # noqa: E402
+
+import pyarrow as pa  # noqa: E402
+import pyarrow.parquet as pq  # noqa: E402
+
+import tiff_overview  # noqa: E402
+from read_overviews import FIXED_OFFSETS_AT  # noqa: E402
+
+
+def fake_ifds(widths, offsets):
+    return [{"width": w, "offsets_at": offsets.get(i, 0)} for i, w in enumerate(widths)]
+
+
+class Resp(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    tiles = f"{tmp}/t.parquet"
+    pq.write_table(pa.table({"path": ["v1/geotiffs/a/tile_1.tif", "v1/geotiffs/b/tile_2.tif"]}), tiles)
+    real_open, real_ifds = urllib.request.urlopen, tiff_overview.read_ifds
+    urllib.request.urlopen = lambda req, timeout=None: Resp(b"")
+    try:
+        cases = [
+            (tuple(tiff_overview.LEVEL_WIDTHS), dict(FIXED_OFFSETS_AT), True),
+            ((25000, 2, 4, 7, 14) + tuple(tiff_overview.LEVEL_WIDTHS[5:]), dict(FIXED_OFFSETS_AT), False),
+            (tuple(tiff_overview.LEVEL_WIDTHS), {**FIXED_OFFSETS_AT, 4: 61360}, False),
+        ]
+        for widths, offsets, ok in cases:
+            tiff_overview.read_ifds = lambda head, w=widths, o=offsets: fake_ifds(w, o)
+            try:
+                with redirect_stdout(io.StringIO()):
+                    tiff_overview.check_layout(tiles, 2)
+                passed = True
+            except SystemExit:
+                passed = False
+            assert passed == ok, (widths[:5], offsets, passed)
+    finally:
+        urllib.request.urlopen, tiff_overview.read_ifds = real_open, real_ifds
+
+print("OK: block decode, IFD parse and layout check")

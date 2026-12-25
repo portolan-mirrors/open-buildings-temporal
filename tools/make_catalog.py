@@ -172,7 +172,7 @@ INDEX_COLUMNS = [
     ("geometry", "geometry", "The GeoTIFF's 12.5 km square, reprojected from its UTM zone to OGC:CRS84 "
      "longitude and latitude with eight points per edge."),
     ("bbox", "struct<xmin, ymin, xmax, ymax>", "Bounds of `geometry`."),
-    ("links", "list", "Empty."),
+    ("links", "list", "One link, rel `collection`, to the absolute URL of the year's collection.json."),
     ("assets", "struct", "`assets.data`: the GeoTIFF. `href` is its public HTTPS URL in Google's bucket, "
      "`alternate.gs.href` its `gs://` URI, `file:size` its size in bytes, `file:checksum` the MD5 that "
      "Cloud Storage reports for it as a multihash (`d50110` then 32 hex digits), and `bands` the three bands."),

@@ -102,9 +102,9 @@ def check_layout(tiles, n=300):
         req = urllib.request.Request(BASE + path, headers={"Range": "bytes=0-65535"})
         with urllib.request.urlopen(req, timeout=60) as r:
             ifds = read_ifds(r.read())
-        widths = [ifd["width"] for ifd in ifds]
+        widths = tuple(ifd["width"] for ifd in ifds)
         offsets = {lv: ifds[lv]["offsets_at"] for lv in FIXED_OFFSETS_AT}
-        if widths != LEVEL_WIDTHS or offsets != FIXED_OFFSETS_AT:
+        if widths != tuple(LEVEL_WIDTHS) or offsets != FIXED_OFFSETS_AT:
             bad += 1
             print(f"layout differs: {path}: widths {widths}, offsets {offsets}")
     if bad:

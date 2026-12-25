@@ -8,7 +8,9 @@ the order of tiles.parquet within that manifest, and <manifest>.done holding
 the tile count and the fingerprint of the level and the ordered tile paths and
 generations (tiff_overview.overview_fingerprint). A rerun skips a manifest
 only when its .done fingerprint matches the tiles it would read now, so a
-changed manifest or a different --level is always read again. Two range GETs per tile: the level's block
+changed manifest or a different --level is always read again. Every request
+names the listed generation, so a GeoTIFF replaced after the listing fails
+the read instead of entering the cache under the old generation. Two range GETs per tile: the level's block
 table (24 bytes at a fixed position, see tools/tiff_overview.py), then its
 three blocks. A tile whose block table looks wrong is re-read with a full
 header parse. Downloads are anonymous and free to the reader.
@@ -47,8 +49,10 @@ async def get(session, url, a, b, tries=6):
             await asyncio.sleep(0.5 * 2 ** i)
 
 
-async def read_tile(session, path, level):
-    url = BASE + path
+async def read_tile(session, path, level, generation):
+    # Pinned to the listed generation: a replaced object answers 404 and the
+    # manifest is not marked done, so its cache never mixes generations.
+    url = f"{BASE}{path}?generation={generation}"
     w = LEVEL_WIDTHS[level]
     at = FIXED_OFFSETS_AT[level]
     table = await get(session, url, at, at + 23)
@@ -83,11 +87,11 @@ def is_done(done, fp):
     return len(parts) == 2 and parts[1] == fp
 
 
-async def run_manifest(session, sem, paths, level):
-    async def one(p):
+async def run_manifest(session, sem, paths, generations, level):
+    async def one(p, g):
         async with sem:
-            return await read_tile(session, p, level)
-    return await asyncio.gather(*(one(p) for p in paths))
+            return await read_tile(session, p, level, g)
+    return await asyncio.gather(*(one(p, g) for p, g in zip(paths, generations)))
 
 
 async def main_async(args):
@@ -109,7 +113,7 @@ async def main_async(args):
             fp = overview_fingerprint(g.path, g.generation, args.level)
             if is_done(done, fp):
                 continue
-            arrs = await run_manifest(session, sem, list(g.path), args.level)
+            arrs = await run_manifest(session, sem, list(g.path), list(g.generation), args.level)
             if is_done(done, fp):  # the other worker finished it meanwhile
                 continue
             tmp = os.path.join(args.out, f"{man}.{os.getpid()}.tmp.npy")
