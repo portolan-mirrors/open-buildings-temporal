@@ -55,7 +55,7 @@ ATTRIBUTION = ("Google Open Buildings 2.5D Temporal Dataset, Google Research, CC
                "Leverages Copernicus Sentinel-2 data (2016-2023) processed by the European Space Agency.")
 
 FACES = {
-    0: "centred on 0° E at the equator: Africa",
+    0: "centred on 0° E at the equator: Africa, and eastern Brazil",
     1: "centred on 90° E at the equator: South Asia, South-East Asia and the Indian Ocean",
     3: "centred on 180° at the equator: the western Pacific",
     4: "centred on 90° W at the equator: Latin America and the Caribbean",
@@ -320,7 +320,7 @@ def partition_item(year, cell, p, upstream):
     return f"face-{face}", iid, item
 
 
-def collection_doc(year, parts, ov, updated, thumb):
+def collection_doc(year, parts, ov, updated, thumb, other_parts):
     coll = collection_id(year)
     rows = sum(p["row_count"] for p in parts.values())
     nbytes = sum(p["bytes"] for p in parts.values())
@@ -330,6 +330,10 @@ def collection_doc(year, parts, ov, updated, thumb):
     end = max(p["end_datetime"] for p in parts.values())
     faces = sorted({face_of(c) for c in parts})
     other = 2023 if year == 2016 else 2016
+    # The change COG uses the imagery of both years.
+    both = list(parts.values()) + list(other_parts.values())
+    change_start = min(p["start_datetime"] for p in both)
+    change_end = max(p["end_datetime"] for p in both)
     frame = THUMB_FRAMES[year]
     desc = (
         f"Annual rasters of building presence, building height and fractional building counts for {year}, "
@@ -410,8 +414,8 @@ def collection_doc(year, parts, ov, updated, thumb):
                 "the same grid, as 8-bit RGBA on a diverging ramp (see the README). Alpha is 0 where "
                 "the change is between -10 and +10 or either year has no data. Year-to-year jitter in "
                 "the model makes small changes noise. Built by `tools/make_overview.py`."),
-            "start_datetime": start if year != 2016 else "2016-01-01T00:00:00Z",
-            "end_datetime": end if year != 2016 else "2023-12-31T23:59:59Z",
+            "start_datetime": change_start,
+            "end_datetime": change_end,
             "proj:code": "EPSG:3857",
             "proj:shape": ov["change.tif"]["proj:shape"],
             "proj:transform": ov["change.tif"]["proj:transform"],
@@ -612,6 +616,9 @@ def collection_readme(year, coll_doc, parts):
 
 ## Partitions by S2 face
 
+The regions are approximate: an S2 face is a cube face, not a continent, so check a cell's
+geometry before you rely on the label.
+
 | Face | Region | Cells | GeoTIFFs |
 |---|---|---|---|
 {face_rows}
@@ -671,9 +678,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", default=os.path.join(ROOT, "..", f"{SLUG}-work", "publish"))
     ap.add_argument("--without-thumbnail", action="store_true")
+    ap.add_argument("--upstream", default=os.path.join(HERE, "upstream.json"),
+                    help="the probe to take manifest checksums from (the sync passes its candidate)")
     a = ap.parse_args()
     stats = json.load(open(os.path.join(HERE, "stats.json")))
-    upstream = json.load(open(os.path.join(HERE, "upstream.json")))
+    upstream = json.load(open(a.upstream))
     import stac_geoparquet.arrow as sga
 
     years_rows = {}
@@ -718,7 +727,10 @@ def main():
         # A collection changed when any partition or its overviews last did.
         updated = max([p["updated"] for p in parts.values()] + [ov["updated"]])
         thumb = not a.without_thumbnail and os.path.exists(os.path.join(cdir, "thumbnail.png"))
-        doc = collection_doc(year, parts, ov, updated, thumb)
+        other = 2023 if year == 2016 else 2016
+        other_parts = {k.split("/")[1]: v for k, v in stats["partitions"].items()
+                       if k.startswith(f"{other}/")}
+        doc = collection_doc(year, parts, ov, updated, thumb, other_parts)
         for key, rel in (("style-density", "styles/density.json"), ("style-change", "styles/change.json")):
             path = os.path.join(cdir, rel)
             write_json(path, style_doc(year, key.split("-")[1]))

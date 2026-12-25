@@ -91,6 +91,7 @@ def render(data_dir, year):
     if cover < MIN_COVER:
         raise RuntimeError(f"only {cover:.0%} of the frame is coloured")
     dest = os.path.join(CATALOG, collection_id(year), "thumbnail.png")
+    os.makedirs(os.path.dirname(dest), exist_ok=True)  # a first build renders before make_catalog
     Image.fromarray(np.moveaxis(img, 0, -1)).save(dest + ".tmp.png", optimize=True)
     os.replace(dest + ".tmp.png", dest)
     print(f"{year}: {cover:.0%} of the frame coloured -> {dest}")

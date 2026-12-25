@@ -7,20 +7,27 @@ OV_DIR holds tools/read_overviews.py's output: each tile's 13 x 13 px internal
 overview (about 962 m pixels), as the publisher wrote it. Each tile is
 reprojected, nearest neighbour, from its UTM zone into a Web Mercator grid at
 zoom 7 (about 1.22 km at the equator) aligned to the 256 px web tiles. Where
-tiles overlap, the later tile in path order wins. Nodata (-99) stays empty.
+tiles overlap, the valid sample of the tile with the greater path wins, in
+any input order. Nodata (-99) never replaces a valid sample and stays empty.
 
 `float` writes BUILD_DIR/overview-float/<year>.tif (3 bands, float32, kept
-on the build machine). Every year shares one grid, the extent of all tiles of
-all years, so years can be compared pixel by pixel.
+on the build machine). Every year shares one grid, recorded in
+tools/overview_grid.json, so years can be compared pixel by pixel. The first
+build writes it from the tiles of all years. Later (partial) builds reuse it
+and fail if their tiles reach beyond it; delete the file and rebuild every
+year to grow the grid. Each manifest's overview array is used only if its
+.done fingerprint matches the tiles in TILES.parquet.
 
 `visual` writes two 8-bit RGBA COGs to PUBLISH_DIR/<collection>/:
 overview.tif, the fractional count summed per km^2 (the mean over the pixel
 times 4,000,000 half-metre pixels per km^2) on a fixed sequential ramp, and
-change.tif, that sum minus the same sum for the comparison year (2016, or
-2023 for the 2016 collection) on a diverging ramp. Alpha is 0 where there is
+change.tif, that sum minus the 2016 sum on a diverging ramp. The 2016
+collection's change.tif is the 2023 sum minus the 2016 sum, the same map as
+2023's. Alpha is 0 where there is
 no data, below the first break, or (change) where the change is small.
 """
 
+import json
 import os
 import sys
 
@@ -33,12 +40,15 @@ from rasterio.transform import Affine
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import BANDS, collection_id  # noqa: E402
+from tiff_overview import overview_fingerprint  # noqa: E402
 from ramp import CHANGE_RAMP, DENSITY_RAMP, colorize, colorize_change  # noqa: E402
 
 HALF = 20037508.342789244
 ZOOM = 7
 RES = 2 * HALF / (256 * 2 ** ZOOM)
 LEVEL_PX = 13
+LEVEL = 4  # tools/read_overviews.py's --level for the 13 px overview
+GRID = os.path.join(os.path.dirname(os.path.abspath(__file__)), "overview_grid.json")
 TILE_M = 12500.0
 PIXELS_PER_KM2 = 4_000_000  # 0.5 m pixels
 
@@ -70,19 +80,58 @@ def common_grid(tiles):
     return grid_for((b[:, 0].min(), b[:, 1].min(), b[:, 2].max(), b[:, 3].max()))
 
 
+def shared_grid(tiles):
+    """The recorded grid, checked to contain these tiles; recorded first if absent."""
+    need, w, h = common_grid(tiles)
+    if not os.path.exists(GRID):
+        with open(GRID, "w") as f:
+            json.dump({"transform": list(need)[:6], "width": w, "height": h}, f)
+            f.write("\n")
+        return need, w, h
+    g = json.load(open(GRID))
+    transform = Affine(*g["transform"])
+    W, H = g["width"], g["height"]
+    inside = (need.c >= transform.c - 1e-6 and need.f <= transform.f + 1e-6
+              and need.c + w * RES <= transform.c + W * RES + 1e-6
+              and need.f - h * RES >= transform.f - H * RES - 1e-6)
+    if not inside:
+        raise SystemExit(f"the tiles reach beyond the shared grid in {GRID}; delete it and rebuild "
+                         "every year's float overview (tools/make_overview.py float) together")
+    return transform, W, H
+
+
+def read_done(path):
+    try:
+        with open(path) as f:
+            return f.read().split()
+    except FileNotFoundError:
+        return []
+
+
 def mosaic(tiles, ov_dir, year, build):
     year = int(year)
-    transform, W, H = common_grid(tiles)
-    t = pq.read_table(tiles, columns=["path", "manifest", "year", "epsg", "x0", "y0", "res", "width"],
+    transform, W, H = shared_grid(tiles)
+    t = pq.read_table(tiles, columns=["path", "manifest", "year", "epsg", "x0", "y0", "res", "width",
+                                      "generation"],
                       filters=[("year", "=", year)]).to_pandas()
     assert (t.width * t.res == TILE_M).all()
     print(f"{year}: grid {W} x {H} at {RES:.1f} m", flush=True)
     out = np.full((3, H, W), np.nan, dtype=np.float32)
+    # The rank (path order) of the tile that set each pixel, so the greater
+    # path wins an overlap whatever order manifests and rows come in.
+    best = np.full(H * W, -1, dtype=np.int64)
+    rank_of = {p: i for i, p in enumerate(sorted(t.path))}
     px = TILE_M / LEVEL_PX
     for man, g in t.groupby("manifest", sort=True):
+        done = read_done(os.path.join(ov_dir, man + ".done"))
+        fp = overview_fingerprint(g.path, g.generation, LEVEL)
+        if len(done) != 2 or done[1] != fp:
+            raise SystemExit(f"{man}: the overview array in {ov_dir} is missing or was read from "
+                             "other tiles; rerun tools/read_overviews.py")
         arr = np.load(os.path.join(ov_dir, man + ".npy"))
         if arr.shape != (len(g), 3, LEVEL_PX, LEVEL_PX):
             raise SystemExit(f"{man}: overview shape {arr.shape} for {len(g)} tiles")
+        ranks = np.array([rank_of[p] for p in g.path], dtype=np.int64)
         epsg = int(g.epsg.iloc[0])
         fwd = Transformer.from_crs(f"EPSG:{epsg}", "EPSG:3857", always_xy=True)
         inv = Transformer.from_crs("EPSG:3857", f"EPSG:{epsg}", always_xy=True)
@@ -114,7 +163,21 @@ def mosaic(tiles, ov_dir, year, build):
         ti, rr, cc, sr, sc = ti[ok], rr[ok], cc[ok], sr[ok], sc[ok]
         vals = arr[ti, :, sr, sc]  # (m, 3)
         good = (vals != -99.0).all(axis=1)
-        out[:, rr[good], cc[good]] = vals[good].T
+        flat = rr[good] * W + cc[good]
+        vals = vals[good]
+        rk = ranks[ti[good]]
+        if not len(flat):
+            continue
+        # Within this manifest, keep the highest-ranked sample per pixel...
+        order = np.lexsort((rk, flat))
+        flat, vals, rk = flat[order], vals[order], rk[order]
+        last = np.r_[flat[1:] != flat[:-1], True]
+        flat, vals, rk = flat[last], vals[last], rk[last]
+        # ...and let it replace what earlier manifests set only if it ranks higher.
+        win = rk > best[flat]
+        flat, vals, rk = flat[win], vals[win], rk[win]
+        best[flat] = rk
+        out[:, flat // W, flat % W] = vals.T
     os.makedirs(os.path.join(build, "overview-float"), exist_ok=True)
     fpath = os.path.join(build, "overview-float", f"{year}.tif")
     prof = dict(driver="GTiff", width=W, height=H, count=3, dtype="float32", crs="EPSG:3857",

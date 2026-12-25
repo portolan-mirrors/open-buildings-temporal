@@ -2,8 +2,10 @@
 """tools/tile_table.py and tools/build_index.py on a two-manifest fixture.
 
 Checks the joins and guards: rows per partition, ids, the md5 multihash,
-footprints that cover the tile centre, the summary counts, and that a listed
-GeoTIFF missing from every manifest fails the build.
+footprints that cover the tile centre, the collection link, the summary
+counts (also after a --cells rebuild), and that the table fails for a listed
+GeoTIFF in no manifest, a GeoTIFF in two manifests, and a manifest tile
+missing from the bucket.
 
 Run: python3 tests/test_build_index.py
 """
@@ -69,7 +71,7 @@ with tempfile.TemporaryDirectory() as tmp:
     con = duckdb.connect()
     con.execute("INSTALL spatial; LOAD spatial")
     rows = con.execute(f"""SELECT s2_cell, id, "proj:code", assets.data."file:checksum", assets.data.href,
-        ST_X(ST_Centroid(geometry)), ST_Y(ST_Centroid(geometry))
+        ST_X(ST_Centroid(geometry)), ST_Y(ST_Centroid(geometry)), links[1].rel, links[1].href
         FROM read_parquet('{tmp}/pub/*/index/*/items.parquet', hive_partitioning = true, hive_types = {{'s2_cell': 'VARCHAR'}}) ORDER BY id""").fetchall()
     assert [r[1] for r in rows] == ["11abc_2019_06_30-tile_A", "11abc_2019_06_30-tile_B",
                                     "37def_2019_06_30-tile_C"], rows
@@ -79,11 +81,37 @@ with tempfile.TemporaryDirectory() as tmp:
     assert rows[0][4] == "https://storage.googleapis.com/open-buildings-temporal-data/" + paths[0]
     lon, lat = Transformer.from_crs("EPSG:32631", "OGC:CRS84", always_xy=True).transform(506250, 693750)
     assert abs(rows[0][5] - lon) < 0.01 and abs(rows[0][6] - lat) < 0.01, (rows[0], lon, lat)
+    assert rows[0][7] == "collection" and rows[0][8] == (
+        "https://data.source.coop/portolan-mirrors/open-buildings-temporal/"
+        "open-buildings-temporal-2019/collection.json"), rows[0][7:]
     summary = json.loads((tmp / "build" / "summary.json").read_text())
     assert summary == {"2019": {"rows": 3, "partitions": 2}}, summary
-    # A GeoTIFF in the bucket that no manifest lists must fail the table.
-    with open(tmp / "g.jsonl", "a") as f:
-        f.write(json.dumps(obj("v1/geotiffs/37def_2019_06_30/tile_stray.tif")) + "\n")
-    p = run(TOOLS / "tile_table.py", tmp / "m", tmp / "manifests.jsonl", tmp / "g.jsonl", tmp / "t2.parquet")
-    assert p.returncode != 0 and "in no manifest" in (p.stdout + p.stderr), p.stdout + p.stderr
+    # Rebuilding one cell keeps the whole year's expected counts.
+    p = run(TOOLS / "build_index.py", tmp / "t.parquet", tmp / "pub", tmp / "build", "--workers", "2",
+            "--cells", "11")
+    assert p.returncode == 0, p.stderr
+    summary = json.loads((tmp / "build" / "summary.json").read_text())
+    assert summary == {"2019": {"rows": 3, "partitions": 2}}, summary
+
+    def table_fails(listing, manifests_dir, needle):
+        p = run(TOOLS / "tile_table.py", manifests_dir, tmp / "manifests.jsonl", listing, tmp / "bad.parquet")
+        assert p.returncode != 0 and needle in (p.stdout + p.stderr), (needle, p.stdout + p.stderr)
+
+    # A GeoTIFF in the bucket that no manifest lists.
+    (tmp / "g_stray.jsonl").write_text((tmp / "g.jsonl").read_text()
+                                       + json.dumps(obj("v1/geotiffs/37def_2019_06_30/tile_stray.tif")) + "\n")
+    table_fails(tmp / "g_stray.jsonl", tmp / "m", "in no manifest")
+    # A manifest tile that is not in the bucket.
+    (tmp / "g_missing.jsonl").write_text("".join(json.dumps(obj(p)) + "\n" for p in paths[:2]))
+    table_fails(tmp / "g_missing.jsonl", tmp / "m", "which is not in the bucket")
+    # A GeoTIFF that two manifests list.
+    (tmp / "m2").mkdir()
+    dup = dict(specs)
+    dup["37_EPSG_32646_2019_06_30"] = manifest("37", 32646, [
+        ("7def_2019_06_30/tile_C.tif", 230000.0, 2640000.0)])
+    dup["37_EPSG_32646_2019_06_30"]["uriPrefix"] = PREFIX + "1"
+    dup["37_EPSG_32646_2019_06_30"]["tilesets"][0]["sources"][0]["uris"] = ["1abc_2019_06_30/tile_A.tif"]
+    for name, mm in dup.items():
+        (tmp / "m2" / f"{name}.json").write_text(json.dumps(mm))
+    table_fails(tmp / "g.jsonl", tmp / "m2", "is in two manifests")
 print("OK: tile table and index on a fixture")

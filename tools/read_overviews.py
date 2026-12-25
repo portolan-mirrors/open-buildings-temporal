@@ -4,8 +4,11 @@ usage: read_overviews.py TILES.parquet OUT_DIR [--level 4] [--years 2016,2017]
                          [--concurrency 64] [--reverse]
 
 Writes OUT_DIR/<manifest>.npy with shape (n_tiles, 3, w, w) float32, rows in
-the order of tiles.parquet within that manifest, and <manifest>.done. A rerun
-skips manifests that are done. Two range GETs per tile: the level's block
+the order of tiles.parquet within that manifest, and <manifest>.done holding
+the tile count and the fingerprint of the level and the ordered tile paths and
+generations (tiff_overview.overview_fingerprint). A rerun skips a manifest
+only when its .done fingerprint matches the tiles it would read now, so a
+changed manifest or a different --level is always read again. Two range GETs per tile: the level's block
 table (24 bytes at a fixed position, see tools/tiff_overview.py), then its
 three blocks. A tile whose block table looks wrong is re-read with a full
 header parse. Downloads are anonymous and free to the reader.
@@ -22,7 +25,7 @@ import numpy as np
 import pyarrow.parquet as pq
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tiff_overview import LEVEL_WIDTHS, decode_block, read_ifds  # noqa: E402
+from tiff_overview import LEVEL_WIDTHS, decode_block, overview_fingerprint, read_ifds  # noqa: E402
 
 BASE = "https://storage.googleapis.com/open-buildings-temporal-data/"
 # Byte offsets of each overview level's TileOffsets array in the v1 layout.
@@ -70,6 +73,16 @@ async def read_tile(session, path, level):
         return np.stack(out)
 
 
+def is_done(done, fp):
+    """True when DONE records exactly this fingerprint."""
+    try:
+        with open(done) as f:
+            parts = f.read().split()
+    except FileNotFoundError:
+        return False
+    return len(parts) == 2 and parts[1] == fp
+
+
 async def run_manifest(session, sem, paths, level):
     async def one(p):
         async with sem:
@@ -78,7 +91,7 @@ async def run_manifest(session, sem, paths, level):
 
 
 async def main_async(args):
-    t = pq.read_table(args.tiles, columns=["path", "manifest", "year"]).to_pandas()
+    t = pq.read_table(args.tiles, columns=["path", "manifest", "year", "generation"]).to_pandas()
     if args.years:
         t = t[t.year.isin([int(y) for y in args.years.split(",")])]
     if args.manifests:
@@ -93,16 +106,17 @@ async def main_async(args):
     async with aiohttp.ClientSession(timeout=timeout, connector=conn) as session:
         for i, (man, g) in enumerate(groups):
             done = os.path.join(args.out, man + ".done")
-            if os.path.exists(done):
+            fp = overview_fingerprint(g.path, g.generation, args.level)
+            if is_done(done, fp):
                 continue
             arrs = await run_manifest(session, sem, list(g.path), args.level)
-            if os.path.exists(done):  # the other worker finished it meanwhile
+            if is_done(done, fp):  # the other worker finished it meanwhile
                 continue
             tmp = os.path.join(args.out, f"{man}.{os.getpid()}.tmp.npy")
             np.save(tmp, np.stack(arrs))
             os.replace(tmp, os.path.join(args.out, man + ".npy"))
             with open(done + f".{os.getpid()}", "w") as f:
-                f.write(f"{len(arrs)}\n")
+                f.write(f"{len(arrs)} {fp}\n")
             os.replace(done + f".{os.getpid()}", done)
             print(f"[{i + 1}/{len(groups)}] {man} {len(arrs)} tiles", flush=True)
 

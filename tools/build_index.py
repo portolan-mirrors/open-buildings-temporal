@@ -27,7 +27,7 @@ from pyproj import Transformer
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import (  # noqa: E402
-    BUCKET_HTTPS, BUCKET_GS, collection_id, item_id, md5_multihash, tile_extensions,
+    BUCKET_GS, BUCKET_HTTPS, PUBLIC_BASE, collection_id, item_id, md5_multihash, tile_extensions,
 )
 
 from bands import bands_json  # noqa: E402
@@ -87,7 +87,8 @@ def build_items(rows, year):
                 "obt:s2_cell": rows["s2_cell"][i],
                 "obt:manifest": rows["manifest"][i],
             },
-            "links": [],
+            "links": [{"rel": "collection", "href": f"{PUBLIC_BASE}/{coll}/collection.json",
+                       "type": "application/json"}],
             "assets": {
                 "data": {
                     "href": BUCKET_HTTPS + rows["path"][i],
@@ -108,17 +109,21 @@ def build_partition(job):
     order = sorted(range(len(rows["path"])),
                    key=lambda i: (rows["epsg"][i], -rows["y0"][i], rows["x0"][i], rows["path"][i]))
     rows = {k: [v[i] for i in order] for k, v in rows.items()}
-    items, polys = build_items(rows, year)
     coll = collection_id(year)
+    # Plain exceptions, not SystemExit: a SystemExit in a Pool worker never
+    # reaches the parent, which then waits forever.
+    if len(set(rows["datetime"])) != 1:
+        raise ValueError(f"{coll}/{cell}: more than one datetime")
+    items, polys = build_items(rows, year)
     dest = os.path.join(publish, coll, "index", f"s2_cell={cell}", "items.parquet")
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     reader = sga.parse_stac_items_to_arrow(items)
     tmp = dest + ".tmp"
     sga.to_parquet(reader, tmp, compression="zstd")
-    os.replace(tmp, dest)
-    n = pq.read_metadata(dest).num_rows
+    n = pq.read_metadata(tmp).num_rows
     if n != len(items):
-        raise SystemExit(f"{dest}: wrote {n} rows, expected {len(items)}")
+        raise ValueError(f"{dest}: wrote {n} rows, expected {len(items)}")
+    os.replace(tmp, dest)
     union = shapely.union_all(polys).simplify(0.01)
     stats = {
         "year": year,
@@ -134,8 +139,6 @@ def build_partition(job):
         "end_datetime": iso(max(rows["imagery_end"])),
         "tiles_updated_max": max(rows["updated"]),
     }
-    if len(set(rows["datetime"])) != 1:
-        raise SystemExit(f"{coll}/{cell}: more than one datetime")
     sdir = os.path.join(build, "partitions", coll)
     os.makedirs(sdir, exist_ok=True)
     with open(os.path.join(sdir, f"{cell}.json"), "w") as f:
@@ -156,6 +159,9 @@ def main():
     df = t.to_pandas()
     if a.years:
         df = df[df.year.isin([int(y) for y in a.years.split(",")])]
+    # The expected counts are per whole year, so take them before --cells.
+    expected = {str(int(y)): {"rows": int(len(g)), "partitions": int(g.s2_cell.nunique())}
+                for y, g in df.groupby("year")}
     if a.cells:
         df = df[df.s2_cell.isin(a.cells.split(","))]
     jobs = []
@@ -172,8 +178,7 @@ def main():
     # partitions against. Written last, so a half-finished build has none.
     summary_path = os.path.join(a.build, "summary.json")
     summary = json.load(open(summary_path)) if os.path.exists(summary_path) else {}
-    for year, g in df.groupby("year"):
-        summary[str(int(year))] = {"rows": int(len(g)), "partitions": int(g.s2_cell.nunique())}
+    summary.update(expected)
     with open(summary_path + ".tmp", "w") as f:
         json.dump(dict(sorted(summary.items())), f, indent=1)
     os.replace(summary_path + ".tmp", summary_path)

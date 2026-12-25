@@ -5,8 +5,10 @@ usage: update_stats.py BUILD_DIR DATA_DIR [--years 2016,2017] [--overview-years 
 
 For each partition of the given years (all by default) it reads
 BUILD_DIR/partitions/<collection>/<cell>.json from tools/build_index.py,
-simplifies the footprint for the partition item, and hashes
-DATA_DIR/<collection>/index/s2_cell=<cell>/items.parquet. For each overview
+simplifies the footprint for the partition item (the bbox is taken from the
+simplified footprint, which contains the tiles), checks the row count in
+DATA_DIR/<collection>/index/s2_cell=<cell>/items.parquet's footer, and
+hashes that file. For each overview
 COG in DATA_DIR/<collection>/ it records the size, hash, grid and bounds.
 Entries for other years are kept as they are, so a sync that rebuilt one
 year leaves the others alone. --overview-years refreshes only the overview
@@ -23,6 +25,7 @@ import os
 import sys
 from datetime import datetime, timezone
 
+import pyarrow.parquet as pq
 import rasterio
 import shapely
 from rasterio.warp import transform_bounds
@@ -53,7 +56,8 @@ def simplify(geom):
         s = shapely.set_precision(s.buffer(0.01, quad_segs=1, join_style="mitre"), 0.001)
     if not s.covers(g):
         raise SystemExit("simplified footprint does not cover the tiles")
-    return mapping(s)
+    # GeoJSON's right-hand rule: counter-clockwise exteriors, clockwise holes.
+    return mapping(shapely.orient_polygons(s, exterior_cw=False))
 
 
 def write_stats(stats):
@@ -98,6 +102,12 @@ def main():
             p = json.load(open(f))
             pq_path = os.path.join(a.data, coll, "index", f"s2_cell={p['s2_cell']}", "items.parquet")
             p["geometry"] = simplify(p["geometry"])
+            # The bbox must contain the published (simplified, slightly larger) footprint.
+            p["bbox"] = [round(v, 6) for v in shape(p["geometry"]).bounds]
+            rows = pq.read_metadata(pq_path).num_rows
+            if rows != p["row_count"]:
+                raise SystemExit(f"{pq_path}: {rows} rows, but the build recorded {p['row_count']}; "
+                                 "BUILD_DIR and DATA_DIR are from different builds")
             p["file:size"] = os.path.getsize(pq_path)
             p["file:checksum"] = sha256_multihash(pq_path)
             p["updated"] = a.updated

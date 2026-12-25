@@ -3,11 +3,22 @@
 Every v1 tile is a 25000 x 25000 3-band float32 GeoTIFF, DEFLATE with the
 floating-point predictor, 512 x 512 blocks, planar (band-interleaved), with
 14 internal overviews written smallest first. The IFD layout is identical in
-every tile (checked on a random sample by tools/check_layout.py), so the
-byte offsets of a level's block table sit at fixed positions. Reading a level
-costs two small range requests: the block table, then the blocks.
+every tile, so the byte offsets of a level's block table sit at fixed
+positions. Reading a level costs two small range requests: the block table,
+then the blocks. Check the layout on a random sample before trusting it on a
+new release:
+
+    python3 tools/tiff_overview.py check TILES.parquet [N]
+
+It fetches the first 64 KiB of N random tiles (default 300) and fails unless
+every level's width and block-table offsets match LEVEL_WIDTHS and
+tools/read_overviews.py's FIXED_OFFSETS_AT.
+
+`overview_fingerprint` names the inputs of one manifest's overview array, so a
+cached array is reused only for exactly the tiles it was read from.
 """
 
+import hashlib
 import struct
 import zlib
 
@@ -67,3 +78,42 @@ def decode_block(raw: bytes, width: int) -> np.ndarray:
     be = np.ascontiguousarray(planes.transpose(0, 2, 1))  # (row, col, byte) big-endian
     vals = be.view(">f4").reshape(width, BLOCK)
     return vals[:, :width].astype(np.float32)
+
+
+def overview_fingerprint(paths, generations, level):
+    """sha256 over the level and the ordered (path, generation) pairs."""
+    h = hashlib.sha256(f"level={level}\n".encode())
+    for p, g in zip(paths, generations):
+        h.update(f"{p} {g}\n".encode())
+    return h.hexdigest()
+
+
+def check_layout(tiles, n=300):
+    import random
+    import urllib.request
+
+    import pyarrow.parquet as pq
+
+    from read_overviews import BASE, FIXED_OFFSETS_AT
+
+    paths = pq.read_table(tiles, columns=["path"]).column("path").to_pylist()
+    bad = 0
+    for path in random.Random(0).sample(paths, min(n, len(paths))):
+        req = urllib.request.Request(BASE + path, headers={"Range": "bytes=0-65535"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            ifds = read_ifds(r.read())
+        widths = [ifd["width"] for ifd in ifds]
+        offsets = {lv: ifds[lv]["offsets_at"] for lv in FIXED_OFFSETS_AT}
+        if widths != LEVEL_WIDTHS or offsets != FIXED_OFFSETS_AT:
+            bad += 1
+            print(f"layout differs: {path}: widths {widths}, offsets {offsets}")
+    if bad:
+        raise SystemExit(f"{bad} of the sampled tiles differ from the fixed layout")
+    print(f"OK: {min(n, len(paths))} sampled tiles share the fixed layout")
+
+
+if __name__ == "__main__":
+    import sys
+    if len(sys.argv) < 3 or sys.argv[1] != "check":
+        raise SystemExit("usage: tiff_overview.py check TILES.parquet [N]")
+    check_layout(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 300)
