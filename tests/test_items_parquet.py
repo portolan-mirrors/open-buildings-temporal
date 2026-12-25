@@ -91,7 +91,17 @@ for path in sorted(BASE.rglob("collection.json")):
     if not any(a["href"] in ("./items.parquet", "items.parquet") for a in mirrors):
         errors.append(f"{where}: has {len(items)} items but no collection-mirror asset at ./items.parquet")
     else:
-        check_parquet(data_path(path, "./items.parquet"), where, rows=len(items))
+        ipath = data_path(path, "./items.parquet")
+        check_parquet(ipath, where, rows=len(items))
+        declared = [c["name"] for a in mirrors for c in a.get("table:columns", [])]
+        if not declared:
+            errors.append(f"{where}: the items asset declares no table:columns")
+        elif ipath.exists():
+            import pyarrow.parquet as pq
+            names = pq.read_schema(ipath).names
+            if sorted(declared) != sorted(names):
+                errors.append(f"{where}: items table:columns {sorted(set(declared) ^ set(names))} "
+                              "differ from the file's columns")
     for ip in items:
         item = json.loads(ip.read_text())
         data = item.get("assets", {}).get("data", {})

@@ -17,8 +17,8 @@ Annual rasters of building presence, building height and fractional building cou
 
 - 622,160 GeoTIFFs against 621,243 in 2018 (+917).
 - Cells with GeoTIFFs this year and none in 2018: `67`.
-- Most added GeoTIFFs: `33` (+801), `97` (+380), `67` (+76).
-- Most lost GeoTIFFs: `0d` (-345), `8d` (-20), `2f` (-15).
+- Largest net increases in GeoTIFFs per cell: `33` (+801), `97` (+380), `67` (+76).
+- Largest net decreases: `0d` (-345), `8d` (-20), `2f` (-15).
 
 ## Quickstart
 
@@ -31,8 +31,9 @@ ORDER BY geotiffs DESC
 LIMIT 5;
 ```
 
-To read pixels, take the GeoTIFF under a point from the cell's partition, here central Jakarta in cell
-`2f`, then read a window with the recipe in the catalog's [AGENTS.md](../AGENTS.md#recipes):
+To read pixels, find the GeoTIFFs under a point in the cell's partition, here central Jakarta in cell
+`2f`. Tiles overlap, so more than one may match: take the first by `id` for a repeatable read,
+then read a window with the recipe in the catalog's [AGENTS.md](../AGENTS.md#recipes):
 
 ```sql
 INSTALL spatial; LOAD spatial;
@@ -48,8 +49,8 @@ One index row per GeoTIFF, as a STAC item: `id` (`<directory>-<file>`), `geometr
 square in OGC:CRS84), `datetime`, the imagery window, `proj:code`, `proj:shape` and
 `proj:transform`, `obt:location` (the same square in every year), `obt:s2_cell`, `obt:manifest`, and
 `assets.data` with the GeoTIFF's URL, size, MD5 and band list. `table:columns` in
-[collection.json](collection.json) describes every column, and the [catalog README](../README.md)
-the three bands.
+[collection.json](collection.json) describes every column, and the catalog's
+[AGENTS.md](../AGENTS.md#what-this-is) the three bands, their units and nodata.
 
 ## Partitions by S2 face
 

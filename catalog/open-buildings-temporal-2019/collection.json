@@ -327,9 +327,34 @@
       "description": "The partition items of this collection, one row per S2 cell, with the partition's row count and outline. The tile rows are in `index/`.",
       "table:columns": [
         {
+          "name": "type",
+          "type": "string",
+          "description": "Always `Feature`."
+        },
+        {
+          "name": "stac_version",
+          "type": "string",
+          "description": "STAC version of the item, `1.1.0`."
+        },
+        {
+          "name": "stac_extensions",
+          "type": "list<string>",
+          "description": "Schema URLs of the extensions the item uses."
+        },
+        {
           "name": "id",
           "type": "string",
           "description": "Item id, `s2-<token>`."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "description": "Human title of the partition."
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "description": "What the partition holds."
         },
         {
           "name": "collection",
@@ -370,6 +395,11 @@
           "name": "table:row_count",
           "type": "int64",
           "description": "GeoTIFFs in the partition: rows in its index file."
+        },
+        {
+          "name": "table:primary_geometry",
+          "type": "string",
+          "description": "The geometry column of the index file, `geometry`."
         },
         {
           "name": "obt:s2_cell",

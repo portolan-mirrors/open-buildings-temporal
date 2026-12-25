@@ -160,8 +160,8 @@ rebuilt: every documented query, claim check and recipe against the bucket, and 
 published catalog.
 
 The weekly cadence fits a frozen release. Google uploaded v1 on 2024-10-31 and has not changed it
-since. The job re-enables itself each week so GitHub's 60-day inactivity rule cannot switch the
-schedule off. Run `Sync` by hand with `force_years` to rebuild a year, or with `dry_run` to see what
+since. The job re-enables itself and `docs-check.yml` each week so GitHub's 60-day inactivity rule cannot
+switch either schedule off. Run `Sync` by hand with `force_years` to rebuild a year, or with `dry_run` to see what
 is due.
 
 ## Costs

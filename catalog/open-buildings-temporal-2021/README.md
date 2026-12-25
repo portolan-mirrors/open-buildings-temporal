@@ -16,8 +16,8 @@ Annual rasters of building presence, building height and fractional building cou
 ## 2021 against 2020
 
 - 624,572 GeoTIFFs against 621,088 in 2020 (+3,484).
-- Most added GeoTIFFs: `23` (+1,509), `3b` (+1,441), `07` (+239).
-- Most lost GeoTIFFs: `8f` (-15), `33` (-11), `81` (-6).
+- Largest net increases in GeoTIFFs per cell: `23` (+1,509), `3b` (+1,441), `07` (+239).
+- Largest net decreases: `8f` (-15), `33` (-11), `81` (-6).
 
 ## Quickstart
 
@@ -30,8 +30,9 @@ ORDER BY geotiffs DESC
 LIMIT 5;
 ```
 
-To read pixels, take the GeoTIFF under a point from the cell's partition, here central Mexico City in cell
-`85`, then read a window with the recipe in the catalog's [AGENTS.md](../AGENTS.md#recipes):
+To read pixels, find the GeoTIFFs under a point in the cell's partition, here central Mexico City in cell
+`85`. Tiles overlap, so more than one may match: take the first by `id` for a repeatable read,
+then read a window with the recipe in the catalog's [AGENTS.md](../AGENTS.md#recipes):
 
 ```sql
 INSTALL spatial; LOAD spatial;
@@ -47,8 +48,8 @@ One index row per GeoTIFF, as a STAC item: `id` (`<directory>-<file>`), `geometr
 square in OGC:CRS84), `datetime`, the imagery window, `proj:code`, `proj:shape` and
 `proj:transform`, `obt:location` (the same square in every year), `obt:s2_cell`, `obt:manifest`, and
 `assets.data` with the GeoTIFF's URL, size, MD5 and band list. `table:columns` in
-[collection.json](collection.json) describes every column, and the [catalog README](../README.md)
-the three bands.
+[collection.json](collection.json) describes every column, and the catalog's
+[AGENTS.md](../AGENTS.md#what-this-is) the three bands, their units and nodata.
 
 ## Partitions by S2 face
 

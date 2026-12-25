@@ -17,8 +17,8 @@ Annual rasters of building presence, building height and fractional building cou
 
 - 626,444 GeoTIFFs against 624,572 in 2021 (+1,872).
 - UTM zones new against 2021: EPSG:32713, EPSG:32726, EPSG:32731.
-- Most added GeoTIFFs: `99` (+427), `33` (+414), `83` (+276).
-- Most lost GeoTIFFs: `07` (-42), `1f` (-12), `17` (-7).
+- Largest net increases in GeoTIFFs per cell: `99` (+427), `33` (+414), `83` (+276).
+- Largest net decreases: `07` (-42), `1f` (-12), `17` (-7).
 
 ## Quickstart
 
@@ -31,8 +31,9 @@ ORDER BY geotiffs DESC
 LIMIT 5;
 ```
 
-To read pixels, take the GeoTIFF under a point from the cell's partition, here central Ho Chi Minh City in cell
-`31`, then read a window with the recipe in the catalog's [AGENTS.md](../AGENTS.md#recipes):
+To read pixels, find the GeoTIFFs under a point in the cell's partition, here central Ho Chi Minh City in cell
+`31`. Tiles overlap, so more than one may match: take the first by `id` for a repeatable read,
+then read a window with the recipe in the catalog's [AGENTS.md](../AGENTS.md#recipes):
 
 ```sql
 INSTALL spatial; LOAD spatial;
@@ -48,8 +49,8 @@ One index row per GeoTIFF, as a STAC item: `id` (`<directory>-<file>`), `geometr
 square in OGC:CRS84), `datetime`, the imagery window, `proj:code`, `proj:shape` and
 `proj:transform`, `obt:location` (the same square in every year), `obt:s2_cell`, `obt:manifest`, and
 `assets.data` with the GeoTIFF's URL, size, MD5 and band list. `table:columns` in
-[collection.json](collection.json) describes every column, and the [catalog README](../README.md)
-the three bands.
+[collection.json](collection.json) describes every column, and the catalog's
+[AGENTS.md](../AGENTS.md#what-this-is) the three bands, their units and nodata.
 
 ## Partitions by S2 face
 

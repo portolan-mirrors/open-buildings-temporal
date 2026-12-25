@@ -196,9 +196,15 @@ INDEX_COLUMNS = [
 ]
 
 
-# The columns of <collection>/items.parquet (the partition items) a query uses.
+# Every column of <collection>/items.parquet (the partition items); tests/test_items_parquet.py
+# checks this list against the file.
 ITEMS_COLUMNS = [
+    ("type", "string", "Always `Feature`."),
+    ("stac_version", "string", "STAC version of the item, `1.1.0`."),
+    ("stac_extensions", "list<string>", "Schema URLs of the extensions the item uses."),
     ("id", "string", "Item id, `s2-<token>`."),
+    ("title", "string", "Human title of the partition."),
+    ("description", "string", "What the partition holds."),
     ("collection", "string", "The collection id, `open-buildings-temporal-<year>`."),
     ("geometry", "geometry", "A simplified outline that covers every GeoTIFF of the partition (OGC:CRS84)."),
     ("bbox", "struct", "Bounds of the outline."),
@@ -207,6 +213,7 @@ ITEMS_COLUMNS = [
     ("end_datetime", "timestamp", "Newest Sentinel-2 imagery date among the partition's GeoTIFFs."),
     ("updated", "timestamp", "When this mirror last rebuilt the partition."),
     ("table:row_count", "int64", "GeoTIFFs in the partition: rows in its index file."),
+    ("table:primary_geometry", "string", "The geometry column of the index file, `geometry`."),
     ("obt:s2_cell", "string", "Token of the S2 level-2 cell, the partition key."),
     ("obt:proj_codes", "list<string>", "UTM zones (`EPSG:326xx`, `EPSG:327xx`) of the partition's GeoTIFFs."),
     ("obt:upstream_bytes", "int64", "Total size in bytes of the partition's GeoTIFFs in Google's bucket."),
@@ -687,6 +694,7 @@ def year_comparison(year, parts, all_parts):
                     for c in set(parts) | set(prev)), reverse=True)
     grew = [f"`{c}` ({d:+,})" for d, c in delta if d > 0][:3]
     shrank = [f"`{c}` ({d:+,})" for d, c in reversed(delta) if d < 0][:3]
+    # Net changes per cell: a cell can gain some locations and lose others.
     lines = [f"- {fmt(rows)} GeoTIFFs against {fmt(prows)} in {ref} ({rows - prows:+,})."]
     if set(parts) - set(prev):
         lines.append("- Cells with GeoTIFFs this year and none in " + str(ref) + ": "
@@ -699,9 +707,9 @@ def year_comparison(year, parts, all_parts):
     if pzones - zones:
         lines.append(f"- UTM zones of {ref} absent this year: " + ", ".join(f"EPSG:{e}" for e in sorted(pzones - zones)) + ".")
     if grew:
-        lines.append("- Most added GeoTIFFs: " + ", ".join(grew) + ".")
+        lines.append("- Largest net increases in GeoTIFFs per cell: " + ", ".join(grew) + ".")
     if shrank:
-        lines.append("- Most lost GeoTIFFs: " + ", ".join(shrank) + ".")
+        lines.append("- Largest net decreases: " + ", ".join(shrank) + ".")
     return ref, "\n".join(lines)
 
 
@@ -765,8 +773,9 @@ ORDER BY geotiffs DESC
 LIMIT 5;
 ```
 
-To read pixels, take the GeoTIFF under a point from the cell's partition, here central {city} in cell
-`{cell}`, then read a window with the recipe in the catalog's [AGENTS.md](../AGENTS.md#recipes):
+To read pixels, find the GeoTIFFs under a point in the cell's partition, here central {city} in cell
+`{cell}`. Tiles overlap, so more than one may match: take the first by `id` for a repeatable read,
+then read a window with the recipe in the catalog's [AGENTS.md](../AGENTS.md#recipes):
 
 ```sql
 INSTALL spatial; LOAD spatial;
@@ -782,8 +791,8 @@ One index row per GeoTIFF, as a STAC item: `id` (`<directory>-<file>`), `geometr
 square in OGC:CRS84), `datetime`, the imagery window, `proj:code`, `proj:shape` and
 `proj:transform`, `obt:location` (the same square in every year), `obt:s2_cell`, `obt:manifest`, and
 `assets.data` with the GeoTIFF's URL, size, MD5 and band list. `table:columns` in
-[collection.json](collection.json) describes every column, and the [catalog README](../README.md)
-the three bands.
+[collection.json](collection.json) describes every column, and the catalog's
+[AGENTS.md](../AGENTS.md#what-this-is) the three bands, their units and nodata.
 
 ## Partitions by S2 face
 

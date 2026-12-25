@@ -88,12 +88,15 @@ jobs:
 
       # GitHub disables a schedule after 60 days with no repository activity,
       # and a frozen release gives the job nothing to commit. Re-enabling the
-      # workflow keeps the schedule alive without a commit.
+      # workflows keeps both schedules (this one and docs-check) alive without
+      # a commit.
       - name: Keep the schedule alive
         if: github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow enable sync.yml --repo "${{ github.repository }}"
+        run: |
+          gh workflow enable sync.yml --repo "${{ github.repository }}"
+          gh workflow enable docs-check.yml --repo "${{ github.repository }}"
 
   # Publishing writes the one production prefix, so only main publishes.
   rebuild:
